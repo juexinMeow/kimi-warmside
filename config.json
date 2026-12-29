@@ -1,0 +1,12 @@
+{
+  "port": 18999,
+  "upstream": "https://api.kimi.com/coding/v1",
+  "intervalMinutes": 20,
+  "minPrefixTokens": 8000,
+  "cacheDiscountRatio": 200,
+  "breakEvenFraction": 0.5,
+  "quotaCutoffPercent": 90,
+  "quotaHardStopPercent": 97,
+  "quotaPollSeconds": 60,
+  "warmSubagentsByDefault": false
+}

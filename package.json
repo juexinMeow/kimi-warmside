@@ -1,0 +1,15 @@
+{
+  "name": "kimi-warmside",
+  "version": "0.2.0-rc.2",
+  "private": true,
+  "description": "月之暖面 Keep Mi Warm · Kimi Code 缓存保温与额度助手",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

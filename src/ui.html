@@ -1,0 +1,1766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月之暖面 Keep Mi Warm · Kimi Code 缓存保温与额度助手</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#121212;
+    --card:#1A1A1A;
+    --line:rgba(225,227,230,0.10);
+    --line-soft:rgba(225,227,230,0.06);
+    --text:#FFFFFF;
+    --text-2:#E1E3E6;
+    --muted:#C3C3C3;
+    --dim:#8D9390;
+    --dim-2:#707070;
+    --accent:#00A1FF;
+    --accent-strong:#007CFF;
+    --accent-soft:#A0DAF7;
+    --accent-ink:#FFFFFF;
+    --mint:#B3F4A8;
+    --lemon:#F4F9A7;
+    --coral:#FFD1D4;
+    --violet:#DFC8F5;
+    --hit:#00A1FF;
+    --out:#FFD1D4;
+    --exec:#00A1FF;
+    --fs-lg:18px;
+    --fs-md:14px;
+    --fs-sm:12px;
+    --fs-xs:11px;
+    --r:10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { max-width:100%; overflow-x:hidden; }
+  body { margin:0; background:var(--bg); color:var(--text-2); font-family:"Segoe UI", "Microsoft YaHei", system-ui, sans-serif; font-size:var(--fs-md); line-height:1.55; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
+  [hidden] { display:none !important; }
+  ::selection { background:rgba(0,161,255,.3); }
+  * { scrollbar-width:thin; scrollbar-color:rgba(225,227,230,.16) transparent; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(225,227,230,.16); border-radius:99px; }
+  ::-webkit-scrollbar-thumb:hover { background:rgba(225,227,230,.28); }
+
+  .ico { display:block; width:12px; height:12px; flex:0 0 auto; color:currentColor; }
+  .ico.chev { transition:transform .15s ease; }
+
+  header { position:sticky; top:0; z-index:2; display:flex; flex-direction:column; gap:8px; padding:12px 20px 10px; background:var(--bg); border-bottom:1px solid var(--line); min-width:0; }
+  .head-row { display:flex; align-items:center; gap:18px; flex-wrap:wrap; width:100%; max-width:1180px; margin:0 auto; min-width:0; }
+  .head-row > * { min-width:0; }
+  h1 { margin:0 8px 0 0; font-size:var(--fs-lg); line-height:1.35; font-weight:600; color:var(--text); letter-spacing:-.01em; }
+  .head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+  .quota { flex:1 1 260px; min-width:200px; display:flex; flex-direction:column; gap:6px; }
+  .quota .row { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--dim); font-size:var(--fs-sm); min-height:18px; }
+  .quota .eta-row { justify-content:flex-start; gap:8px; }
+  .eta { color:var(--muted); font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
+  .eta.warn { color:var(--lemon); }
+  .eta.bad { color:var(--coral); }
+  .budget .eta-tag { color:var(--accent); font-weight:500; }
+  .bar { position:relative; container-type:inline-size; height:6px; background:rgba(225,227,230,.08); border-radius:99px; overflow:hidden; }
+  .bar > i { position:relative; display:block; height:100%; width:0%; background:var(--accent); border-radius:99px; overflow:hidden; transition:width .65s cubic-bezier(0.22, 1, 0.36, 1); }
+  .bar > i::before { content:''; position:absolute; left:0; top:0; bottom:0; width:100cqi; background:linear-gradient(90deg, var(--accent) 0%, var(--accent) 72%, #fb923c 83%, #fb7185 93%, #ef4444 100%); pointer-events:none; }
+  .bar > i::after { content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(90deg, #fb923c 0%, #fb7185 65%, #ef4444 100%); opacity:0; pointer-events:none; transition:opacity .45s ease; }
+  .bar > i.bad::after { opacity:1; }
+  .bar > i .bbl { position:absolute; z-index:1; right:2px; top:50%; width:2.5px; height:2.5px; border-radius:50%; background:rgba(255,255,255,.62); pointer-events:none; will-change:transform,opacity; animation:bblDrift 3.8s cubic-bezier(.32,.04,.24,1) infinite; }
+  .bar > i .bbl.b2 { width:2px; height:2px; background:rgba(255,255,255,.45); animation-name:bblDriftB; animation-duration:4.7s; animation-delay:-1.6s; }
+  .bar > i .bbl.b3 { width:3px; height:3px; background:rgba(255,255,255,.35); animation-name:bblDriftC; animation-duration:5.4s; animation-delay:-3.1s; }
+  @keyframes bblDrift {
+    0%   { transform:translate3d(0, -1px, 0) scale(.7); opacity:0; }
+    14%  { opacity:.72; }
+    42%  { transform:translate3d(-18px, -2.2px, 0) scale(1); opacity:.58; }
+    72%  { transform:translate3d(-38px, 1.4px, 0) scale(.85); opacity:.32; }
+    100% { transform:translate3d(-56px, -1.2px, 0) scale(.45); opacity:0; }
+  }
+  @keyframes bblDriftB {
+    0%   { transform:translate3d(0, 1px, 0) scale(.65); opacity:0; }
+    16%  { opacity:.58; }
+    48%  { transform:translate3d(-22px, 2px, 0) scale(.95); opacity:.42; }
+    78%  { transform:translate3d(-44px, -1.8px, 0) scale(.75); opacity:.22; }
+    100% { transform:translate3d(-64px, .8px, 0) scale(.4); opacity:0; }
+  }
+  @keyframes bblDriftC {
+    0%   { transform:translate3d(0, 0, 0) scale(.6); opacity:0; }
+    18%  { opacity:.48; }
+    52%  { transform:translate3d(-15px, -1.8px, 0) scale(.9); opacity:.34; }
+    100% { transform:translate3d(-42px, 1.6px, 0) scale(.4); opacity:0; }
+  }
+  .bar > i.no-bbl .bbl { display:none; }
+  @media (prefers-reduced-motion: reduce) { .bar > i .bbl { display:none; } }
+  .bar .mark { position:absolute; top:-2px; bottom:-2px; width:1px; background:rgba(255,255,255,.5); }
+  .row-actions { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+  .row-actions .resume { border-color:var(--accent); color:var(--accent); }
+
+  .badge { display:inline-flex; align-items:center; height:24px; padding:0 9px; border-radius:6px; font-size:var(--fs-xs); white-space:nowrap; }
+  .badge.bad { color:var(--coral); background:rgba(255,209,212,.12); border:1px solid rgba(255,209,212,.32); }
+  .badge.ok { color:var(--mint); background:rgba(179,244,168,.10); border:1px solid rgba(179,244,168,.28); }
+
+  button { height:28px; padding:0 10px; font:inherit; font-size:var(--fs-sm); color:var(--text-2); background:transparent; border:1px solid var(--line); border-radius:7px; cursor:pointer; transition:background .15s ease, border-color .15s ease, color .15s ease; }
+  button:hover { background:rgba(225,227,230,.06); border-color:rgba(225,227,230,.22); }
+  button:focus-visible { outline:2px solid var(--accent-strong); outline-offset:2px; }
+  button.danger:hover { color:var(--coral); border-color:rgba(255,209,212,.40); background:rgba(255,209,212,.08); }
+  button.primary { background:var(--accent-strong); border-color:var(--accent-strong); color:var(--accent-ink); font-weight:600; }
+  button.primary:hover { background:var(--accent); border-color:var(--accent); }
+  button.danger-solid { background:rgba(255,209,212,.14); border-color:rgba(255,209,212,.40); color:var(--coral); font-weight:600; }
+  button.danger-solid:hover { background:rgba(255,209,212,.22); border-color:rgba(255,209,212,.40); color:var(--coral); }
+  #pauseBtn.undo { color:var(--mint); background:rgba(179,244,168,.10); border-color:rgba(179,244,168,.45); font-weight:600; }
+  #pauseBtn.undo:hover { background:rgba(179,244,168,.16); }
+
+  .switch { display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 9px 0 5px; color:var(--dim); font-size:var(--fs-sm); background:transparent; border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+  .switch:hover { background:rgba(225,227,230,.06); border-color:rgba(225,227,230,.22); }
+  .switch .track { position:relative; width:26px; height:14px; border-radius:99px; background:rgba(225,227,230,.14); transition:background .15s ease; }
+  .switch .track::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:var(--dim); transition:transform .15s ease, background .15s ease; }
+  .switch[aria-pressed="true"] { color:var(--text-2); border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+  .switch[aria-pressed="true"] .track { background:color-mix(in srgb, var(--accent) 30%, transparent); }
+  .switch[aria-pressed="true"] .track::after { transform:translateX(12px); background:var(--accent); }
+
+  main { max-width:1180px; margin:0 auto; padding:16px 20px 48px; }
+
+  .roi { display:flex; align-items:center; gap:8px; width:100%; max-width:1180px; margin:0 auto; padding-top:9px; border-top:1px solid var(--line-soft); color:var(--dim); font-size:var(--fs-sm); min-height:30px; }
+  .roi .roi-num { color:var(--muted); }
+
+  .session { padding:14px; margin-bottom:12px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); }
+  .card { display:flex; align-items:flex-start; gap:16px; }
+  .card-main { flex:1; min-width:0; }
+  .card-side { flex:0 0 auto; width:240px; display:flex; flex-direction:column; gap:8px; }
+  .head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .title { flex:1; min-width:180px; font-size:var(--fs-md); font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meta { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; color:var(--dim); font-size:var(--fs-sm); }
+  .actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+  .budget { margin-top:10px; }
+  .budget .row { display:flex; justify-content:space-between; margin-bottom:5px; color:var(--dim); font-size:var(--fs-sm); }
+  .children { margin:12px 0 0 8px; padding-left:14px; border-left:1px solid var(--line-soft); }
+  .child { padding-top:12px; }
+  .child + .child { border-top:1px solid var(--line-soft); }
+  .quote { display:inline-flex; align-items:center; gap:4px; color:var(--dim); font-size:var(--fs-xs); }
+  .eta-line { margin-top:8px; color:var(--muted); font-size:var(--fs-sm); }
+  .eta-line.cap { color:var(--lemon); }
+  .eta-line.cost { color:var(--dim); }
+  .eta-line.extended { color:var(--mint); }
+  .state { color:var(--muted); font-size:var(--fs-sm); }
+  .pill { display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:5px; font-size:var(--fs-xs); }
+  .pill.bad { color:var(--coral); background:rgba(255,209,212,.12); border:1px solid rgba(255,209,212,.32); }
+  .pill.warn { color:var(--lemon); background:rgba(244,249,167,.10); border:1px solid rgba(244,249,167,.26); }
+  .hit { color:var(--dim); font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
+  .hit.low { color:var(--coral); }
+
+  .empty { padding:10px 2px; color:var(--dim); font-size:var(--fs-sm); }
+  .skeleton { padding:14px; margin-bottom:12px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); }
+  .sk-line { height:10px; border-radius:99px; background:rgba(225,227,230,.08); animation:skPulse 1.5s ease-in-out infinite; }
+  .sk-line + .sk-line { margin-top:10px; }
+  .sk-line.w1 { width:38%; }
+  .sk-line.w2 { width:72%; }
+  .sk-line.w3 { width:56%; }
+  @keyframes skPulse { 0%, 100% { opacity:.55; } 50% { opacity:1; } }
+
+  .spark { position:relative; height:84px; border:1px solid var(--line); border-radius:8px; overflow:hidden; cursor:crosshair; }
+  .spark svg { display:block; width:100%; height:100%; }
+  .spark .hit-stop { stop-color:var(--hit); }
+  .spark .hit-line { stroke:var(--hit); }
+  .spark .out-line { stroke:#FFD1D4; }
+  .spark .hit-dot { fill:var(--hit); }
+  .spark .out-dot { fill:#FFD1D4; }
+  .spark-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim-2); font-size:var(--fs-xs); pointer-events:none; }
+  .legend { display:flex; gap:12px; color:var(--dim); font-size:var(--fs-xs); }
+  .legend i { display:inline-block; width:10px; height:2px; margin-right:5px; border-radius:2px; vertical-align:middle; }
+  .legend .c1 { background:var(--hit); }
+  .legend .c2 { background:var(--out); }
+  .spark-tip { position:fixed; z-index:50; display:none; min-width:190px; padding:9px 11px; border-radius:8px; background:var(--card); border:1px solid rgba(225,227,230,.16); box-shadow:0 10px 28px rgba(0,0,0,.55); color:var(--text-2); font-size:var(--fs-sm); line-height:1.6; pointer-events:none; }
+  .spark-tip b { color:var(--text); }
+  .spark-tip .k { color:var(--dim); }
+  .spark-tip .hit-c { color:var(--accent); }
+  .spark-tip .out-c { color:var(--coral); }
+
+  .help { position:relative; display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; color:var(--dim); cursor:help; }
+  .help:hover, .help:focus { color:var(--muted); outline:none; }
+  .help .ico { width:14px; height:14px; }
+  .help .tip, #etaTip { display:none; position:absolute; top:20px; right:-6px; width:280px; padding:10px 12px; border-radius:8px; background:var(--card); border:1px solid rgba(225,227,230,.16); box-shadow:0 10px 28px rgba(0,0,0,.55); color:var(--text-2); font-size:var(--fs-sm); line-height:1.6; text-align:left; white-space:normal; z-index:60; }
+  #forecastInfo { display:inline-flex; }
+  #forecastBadge { cursor:pointer; min-height:30px; }
+  #forecastBadge:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #forecastDetail { position:fixed; right:12px; width:min(410px, calc(100vw - 24px)); box-sizing:border-box;
+    overflow:auto; overscroll-behavior:contain; padding:12px 14px; z-index:65;
+    border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text-2);
+    font-size:var(--fs-sm); line-height:1.65; white-space:pre-line; overflow-wrap:anywhere; text-align:left;
+    box-shadow:0 10px 28px rgba(0,0,0,.4); }
+  .help:hover .tip, .help:focus .tip, #etaHelp:is(:hover,:focus) + #etaTip { display:block; }
+
+  .setup { padding:14px 16px; margin-bottom:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); }
+  .setup h2 { margin:0; font-size:var(--fs-md); font-weight:600; color:var(--text); }
+  .setup p { margin:8px 0 0; color:var(--dim); font-size:var(--fs-sm); }
+  .setup p:empty { display:none; }
+  .setup-info { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:8px; color:var(--dim); font-size:var(--fs-sm); }
+  .opt { display:flex; align-items:center; gap:8px; margin:8px 0 0; color:var(--muted); font-size:var(--fs-sm); cursor:pointer; }
+  .opt input { position:absolute; width:0; height:0; opacity:0; font:inherit; }
+  .opt .track { position:relative; width:26px; height:14px; border-radius:99px; background:rgba(225,227,230,.14); transition:background .15s ease; }
+  .opt .track::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:var(--dim); transition:transform .15s ease, background .15s ease; }
+  .opt input:checked + .track { background:color-mix(in srgb, var(--accent) 30%, transparent); }
+  .opt input:checked + .track::after { transform:translateX(12px); background:var(--accent); }
+  .opt input:focus-visible + .track { outline:2px solid var(--accent-strong); outline-offset:2px; }
+  .rowbtns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+
+  .events { margin-top:26px; }
+  .events h2 { margin:0 0 8px; font-size:var(--fs-md); font-weight:600; color:var(--muted); }
+  .events ul { list-style:none; margin:0; padding:0; border-top:1px solid var(--line-soft); }
+  .events li { border-bottom:1px solid var(--line-soft); }
+  .ev-single { display:flex; align-items:center; gap:8px; padding:7px 6px; color:var(--dim); font-size:var(--fs-sm); }
+  .ev-single time { color:var(--dim); }
+  .ev-single.ev-alert, .ev-single.ev-alert time, .ev-single.ev-alert span { color:var(--coral); }
+  .ev-line { display:flex; align-items:center; gap:8px; width:100%; height:auto; padding:7px 6px; color:var(--text-2); font-size:var(--fs-sm); text-align:left; background:transparent; border:0; border-radius:6px; }
+  .ev-line:hover { background:rgba(225,227,230,.05); border-color:transparent; }
+  .ev-line time { color:var(--dim); }
+  .ev-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:34%; }
+  .ev-kind { color:var(--dim-2); font-size:var(--fs-xs); }
+  .ev-line .count { color:var(--mint); }
+  .ev-msg { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim); }
+  .ev-chev { display:inline-flex; flex:0 0 auto; color:var(--dim-2); }
+  li.open .ev-line .ico.chev { transform:rotate(90deg); }
+  .ev-subs { display:none; padding:0 6px 8px 28px; }
+  li.open .ev-subs { display:block; }
+  .ev-sub { padding:3px 0; color:var(--dim); font-size:var(--fs-xs); }
+  .ev-sub time { margin-right:8px; color:var(--muted); }
+  button.more { margin-top:10px; }
+
+  .pool { margin-bottom:14px; }
+  .pool-head { display:flex; align-items:center; gap:8px; width:100%; height:36px; padding:0 10px; color:var(--muted); font-size:var(--fs-sm); text-align:left; background:transparent; border:1px solid var(--line); border-radius:8px; }
+  .pool-head:hover { background:rgba(225,227,230,.05); border-color:rgba(225,227,230,.20); }
+  .pool-head .pool-count { margin-left:auto; color:var(--dim); }
+  .pool.open .pool-head .ico.chev { transform:rotate(90deg); }
+  .pool-body { display:none; margin-top:6px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .pool.open .pool-body { display:block; }
+  .row-item { display:flex; align-items:center; gap:10px; padding:8px 10px; font-size:var(--fs-sm); border-top:1px solid var(--line); min-width:0; }
+  .row-item:first-child { border-top:0; }
+  .row-item .row-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-2); }
+  .row-item .row-state { display:flex; align-items:center; gap:10px; color:var(--dim); white-space:nowrap; }
+  .row-item button { height:24px; padding:0 8px; font-size:var(--fs-xs); }
+
+  .exec-badge { display:inline-flex; align-items:center; gap:6px; color:var(--exec); font-size:var(--fs-xs); white-space:nowrap; }
+  .exec-spin { width:11px; height:11px; border-radius:50%; border:1.5px solid rgba(225,227,230,.18); border-top-color:var(--accent); animation:execSpin .9s linear infinite; }
+  @keyframes execSpin { to { transform:rotate(360deg); } }
+
+  .modal { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.60); }
+  .modal-card { width:min(420px, 100%); padding:18px 20px; border-radius:12px; background:var(--card); border:1px solid rgba(225,227,230,.14); box-shadow:0 18px 48px rgba(0,0,0,.60); }
+  .modal-card h3 { margin:0 0 10px; font-size:var(--fs-md); font-weight:600; color:var(--text); }
+  .modal-card p { margin:6px 0; color:var(--muted); font-size:var(--fs-sm); line-height:1.7; }
+  .modal-card .modal-num { color:var(--accent-soft); font-weight:600; }
+  .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  #diagnostics { width:min(460px, calc(100% - 28px)); color:var(--text); }
+  #setupRisk { width:min(500px, calc(100% - 24px)); max-height:90vh; max-height:90dvh; overflow:auto; color:var(--text); }
+  #setupRisk p { font-size:14px; margin:10px 0; color:var(--text-2); }
+  #setupRisk label { display:flex; gap:9px; margin-top:14px; cursor:pointer; line-height:1.6; font-size:14px; }
+  #setupRisk input { flex:none; margin:3px 0 0; width:17px; height:17px; accent-color:var(--accent-strong); }
+  #setupRisk h3:focus { outline:none; }
+  #setupRisk button:disabled { opacity:.48; cursor:not-allowed; }
+  #setupRisk button { min-height:40px; }
+  #setupRisk .modal-actions { flex-wrap:wrap; }
+  #setupRisk::backdrop, #diagnostics::backdrop { background:rgba(0,0,0,.60); }
+  #diagnosticsResult { color:var(--accent-soft); }
+
+  .theme-picker { position:relative; display:inline-flex; }
+  #themeBtn { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+  #themeBtn:hover, #themeBtn[aria-expanded="true"] { color:var(--text-2); }
+  .theme-dot { width:9px; height:9px; border-radius:50%; background:var(--accent); border:1px solid rgba(255,255,255,.18); }
+  .theme-panel { position:absolute; top:calc(100% + 6px); right:0; z-index:30; width:208px; padding:8px; background:var(--card); border:1px solid rgba(225,227,230,.14); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.50); }
+  .theme-panel-title { padding:2px 6px 7px; color:var(--dim); font-size:var(--fs-xs); }
+  .theme-options { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .theme-option { display:flex; align-items:center; gap:7px; width:100%; height:30px; padding:0 7px; font-size:var(--fs-xs); color:var(--text-2); border-color:transparent; }
+  .theme-option:hover { background:rgba(225,227,230,.06); border-color:transparent; }
+  .theme-option.selected { border-color:var(--accent); background:rgba(225,227,230,.05); }
+  .theme-swatch { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; flex:0 0 auto; border-radius:50%; font-size:10px; font-weight:700; line-height:1; border:1px solid rgba(255,255,255,.16); }
+
+  input[type=number] { width:64px; height:28px; padding:0 8px; color:var(--text-2); font:inherit; font-size:var(--fs-sm); background:transparent; border:1px solid var(--line); border-radius:7px; }
+  input[type=number]:focus { border-color:var(--accent-strong); outline:none; }
+
+  #saveWarning { color:var(--coral); }
+  #warmNotice { color:var(--text-2); }
+  .eta-row, #roiRow { position:relative; }
+  #etaHelp, #roiHelp { position:static; flex-shrink:0; }
+  #etaTip { white-space:pre-line; }
+  #etaTip, #roiTip { top:100%; left:0; right:auto; width:min(100%, 360px); }
+  @media (max-width: 760px) {
+    .card { flex-direction:column; }
+    .card-main, .card-side { width:100%; }
+    .quota .row > span:first-child { flex-shrink:0; }
+    #etaTip { position:fixed; bottom:12px; top:auto; left:12px; width:calc(100vw - 24px); }
+    .budget .row { gap:8px; }
+    .budget .row .pct { flex-shrink:0; }
+    .head-row { gap:10px; }
+    .head-actions { gap:6px; }
+    .title { min-width:min(180px,100%); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1 title="More Cache, Less Cash.">月之暖面 Keep Mi Warm</h1>
+    <div class="quota">
+      <div class="row"><span>5 小时额度</span><span id="quotaText">读取中…</span></div>
+      <div class="bar"><i id="quotaBar"><span class="bbl"></span><span class="bbl b2"></span><span class="bbl b3"></span></i><div class="mark" id="quotaMark" style="left:95%"></div></div>
+      <div class="row eta-row"><span id="etaText" class="eta"></span><span class="help" id="etaHelp" aria-label="额度校准详情" aria-describedby="etaTip" tabindex="0" hidden><svg class="ico" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.4 5.5a1.7 1.7 0 0 1 3.4.4c0 1-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="7" cy="10.4" r=".75" fill="currentColor"/></svg></span><span class="tip" role="tooltip" id="etaTip"></span></div>
+    </div>
+    <div class="head-actions">
+      <span class="badge bad" id="gate" hidden></span>
+      <span id="forecastInfo" hidden>
+        <button type="button" class="badge" id="forecastBadge" aria-controls="forecastDetail" aria-expanded="false" aria-describedby="forecastDetail"></button>
+        <span id="forecastDetail" role="region" aria-label="用量预测说明与历史" tabindex="0" hidden></span>
+      </span>
+      <button id="pauseBtn" disabled>停止保温</button>
+      <button id="setupToggle">接入 Kimi Code</button>
+      <button id="diagnosticsBtn" aria-haspopup="dialog" aria-controls="diagnostics">诊断</button>
+      <div class="theme-picker" id="themePicker">
+        <button type="button" id="themeBtn" aria-label="配色" aria-expanded="false" aria-controls="themePanel" aria-haspopup="true"><span class="theme-dot" aria-hidden="true"></span>配色</button>
+        <div class="theme-panel" id="themePanel" role="group" aria-label="主题配色" hidden>
+          <div class="theme-panel-title">主题强调色</div>
+          <div class="theme-options" id="themeOptions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="warmNotice" class="roi" role="status" hidden></div>
+  <div id="saveWarning" class="roi" role="alert" hidden></div>
+  <div class="roi" id="roiRow" hidden>
+    <span id="roiText"></span><span class="help" id="roiHelp" tabindex="0" hidden><svg class="ico" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.4 5.5a1.7 1.7 0 0 1 3.4.4c0 1-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="7" cy="10.4" r=".75" fill="currentColor"/></svg><span class="tip" id="roiTip"></span></span>
+  </div>
+</header>
+<main>
+  <div class="setup" id="setupCard" hidden>
+    <h2>接入 Kimi Code</h2>
+    <div class="setup-info" id="setupInfo"><span>正在检查配置…</span></div>
+    <label class="opt" title="同步最新模型，并补全 dynamically_loaded_tools"><input type="checkbox" id="setupSync" checked><span class="track"></span><span>同步最新模型</span></label>
+    <label class="opt" title="将 default_model 切换为保温版本"><input type="checkbox" id="setupDefault" checked><span class="track"></span><span>默认模型改为保温版本</span></label>
+    <label class="opt" title="隐藏官方 [models.&quot;kimi-code/*&quot;]。OAuth 登录、WebSearch 和远程控制所用的 managed:kimi-code 供应商会保留。"><input type="checkbox" id="setupHide"><span class="track"></span><span>隐藏官方模型</span></label>
+    <div class="rowbtns">
+      <button class="primary" id="setupApply">应用接入配置</button>
+      <button id="setupRestore">恢复最近备份</button>
+    </div>
+    <p id="setupResult" role="status"></p>
+  </div>
+  <div id="list">
+    <div class="skeleton" aria-hidden="true">
+      <div class="sk-line w1"></div>
+      <div class="sk-line w2"></div>
+      <div class="sk-line w3"></div>
+    </div>
+  </div>
+  <div class="pool" id="poolSkipped" hidden>
+    <button class="pool-head" id="poolSkippedToggle"><svg class="ico chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.6 2.6 8 6l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>已手动停止 / 跳过<span class="pool-count" id="poolSkippedCount"></span></button>
+    <div class="pool-body" id="poolSkippedBody"></div>
+  </div>
+  <div class="pool" id="poolCold" hidden>
+    <button class="pool-head" id="poolColdToggle"><svg class="ico chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.6 2.6 8 6l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>已失温<span class="pool-count" id="poolColdCount"></span></button>
+    <div class="pool-body" id="poolColdBody"></div>
+  </div>
+  <div class="events" id="eventsSection" hidden><h2>最近事件</h2><ul id="events"></ul><button class="more" id="eventsMore" hidden>显示更多事件</button></div>
+</main>
+<div class="spark-tip" id="sparkTip"></div>
+<dialog class="modal-card" id="diagnostics" aria-labelledby="diagnosticsTitle">
+  <h3 id="diagnosticsTitle">导出本机诊断</h3>
+  <p>复现问题后再下载。文件包含版本与环境、关键设置、额度与保存状态、最近 256 条内存事件和最多 100 个会话的匿名摘要。</p>
+  <p>保留相对时间、请求结果、缓存用量和停止原因。排除对话、工具内容、标题、账号、凭据、路径、地址和原始日志。</p>
+  <p>只在本机生成，不自动上传。用量和活动规律仍可能有辨识度，分享给 AI 或提交 issue 前请检查文件。</p>
+  <p id="diagnosticsResult" role="status"></p>
+  <div class="modal-actions">
+    <button id="diagnosticsClose" autofocus>关闭</button>
+    <button class="primary" id="diagnosticsSave">下载脱敏 JSON</button>
+  </div>
+</dialog>
+<dialog class="modal-card" id="setupRisk" aria-labelledby="setupRiskTitle">
+  <h3 id="setupRiskTitle" tabindex="-1" autofocus>接入前，请确认自动保温的风险</h3>
+  <p>代理会先备份再修改 config.toml。备份可能含密钥，本机快照可能保留对话内容。</p>
+  <p>符合条件的主会话默认每 20 分钟自动保温一次。即使没有新消息，代理也会使用你的凭据向上游重发对话、代码和工具结果。</p>
+  <p>多会话用量会累加。缓存失效时，整段输入可能重新计费。额度保护无法保证避免额外扣费，自动请求也可能导致账号受限。</p>
+  <p>只需转发时，请先取消接入，点击「停止保温」并确认保存成功。停保后仍会查询额度，5 小时额度达到默认的 90% 时，新对话和续聊仍可能被拦截（HTTP 429）。</p>
+  <label><input type="checkbox" id="setupAccept" autocomplete="off"><span>我理解并知悉因此产生的费用和风险由自己承担。</span></label>
+  <div class="modal-actions">
+    <button id="setupCancel">取消</button>
+    <button class="primary" id="setupConfirm" disabled>确认接入</button>
+  </div>
+</dialog>
+<div class="modal" id="abortModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="abortModalTitle">
+    <h3 id="abortModalTitle">停止保温？</h3>
+    <p id="warmActionDetail"></p>
+    <p id="warmActionHint"></p>
+    <div class="modal-actions">
+      <button id="abortCancel">取消</button>
+      <button class="danger-solid" id="abortConfirm">确认停止</button>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const ICON = {
+  chev: '<svg class="ico chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.6 2.6 8 6l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  branch: '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.8 2v4.2a2 2 0 0 0 2 2h4.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M7.4 6.6 9.2 8.2 7.4 9.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const STATE_LABEL = { waiting_request:'等待下一次有效请求', tracking:'等待首次心跳', warming:'保温中', stopped:'已停止', disabled:'未开启', skipped_small:'上下文较小，跳过', skipped_model:'非 Kimi 缓存模型，跳过', paused:'全局已停止', quota_exhausted:'额度保护，临时暂停' };
+const STOP_LABEL = { manual:'手动结束', break_even:'到达半次冷启动盈亏点', cache_miss:'缓存未命中', cache_expired:'缓存已经过期', idle_cap:'超过 4 小时空闲上限', task_cap:'超过 8 小时任务上限', errors:'心跳失败' };
+let latest = null;
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function countdown(ms) { if (ms == null) return '—'; const s = Math.ceil(ms / 1000); const m = Math.floor(s / 60); return m > 0 ? m + ' 分 ' + (s % 60) + ' 秒' : s + ' 秒'; }
+function time(ms) { return ms ? new Date(ms).toLocaleTimeString('zh-CN', { hour12:false }) : ''; }
+async function api(path, body, method) {
+  const m = method || (body === undefined ? 'GET' : 'POST');
+  const r = await fetch(path, { method: m, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return r.json();
+}
+
+function hitBadge(s) {
+  if (s.lastHitRate == null) return '<span class="hit">缓存：待测</span>';
+  const pct = (s.lastHitRate * 100).toFixed(2);
+  const cls = Number(pct) < 50 ? 'hit low' : 'hit';
+  return '<span class="' + cls + '">缓存命中 ' + pct + '%</span>';
+}
+
+function stateMark(s) {
+  const label = esc(STATE_LABEL[s.state] || s.state);
+  if (s.state === 'quota_exhausted') return '<span class="pill bad">' + label + '</span>';
+  if (s.state === 'stopped' && (s.stopReason === 'errors' || s.stopReason === 'cache_miss' || s.stopReason === 'cache_expired')) return '<span class="pill warn">' + label + '</span>';
+  return '<span class="state">' + label + '</span>';
+}
+
+const forecastInfo = $('forecastInfo');
+const forecastBadge = $('forecastBadge');
+const forecastDetail = $('forecastDetail');
+let forecastPinned = false;
+function openForecast(open, pinned = false) {
+  forecastPinned = open && pinned;
+  forecastDetail.hidden = !open;
+  forecastBadge.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const top = Math.min(forecastBadge.getBoundingClientRect().bottom, innerHeight * .55);
+    forecastDetail.style.top = top + 'px';
+    forecastDetail.style.maxHeight = Math.max(48, innerHeight - top - 12) + 'px';
+  }
+}
+forecastInfo.addEventListener('pointerenter', e => {
+  if (e.pointerType === 'mouse' && !forecastPinned) openForecast(true);
+});
+forecastInfo.addEventListener('pointerleave', () => {
+  if (!forecastPinned && !forecastInfo.contains(document.activeElement)) openForecast(false);
+});
+forecastBadge.addEventListener('focus', () => openForecast(true, forecastPinned));
+forecastBadge.addEventListener('click', () => openForecast(!forecastPinned, !forecastPinned));
+forecastInfo.addEventListener('focusout', e => {
+  if (!forecastInfo.contains(e.relatedTarget)) openForecast(false);
+});
+document.addEventListener('pointerdown', e => {
+  if (!forecastInfo.contains(e.target)) openForecast(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !forecastDetail.hidden) {
+    if (forecastInfo.contains(document.activeElement)) forecastBadge.focus();
+    openForecast(false);
+  }
+});
+window.addEventListener('resize', () => {
+  if (!forecastDetail.hidden) openForecast(true, forecastPinned);
+});
+
+function forecastDescription(w) {
+  const stamp = ts => new Date(ts).toLocaleString('zh-CN', { hour12:false });
+  const win = ({ '5h':'5 小时', month_total:'月总额度', month_code:'月 Coding 额度' })[w.window] || w.window || '额度';
+  const detail = w.detail || {};
+  const lines = [stamp(w.at) + ' · ' + win, w.message || w.badge];
+  if (detail.evidence?.length) {
+    lines.push('以下为本机记录的有效区间，额度变化以百分点计。');
+    for (const r of detail.evidence) {
+      lines.push(time(r.startTs) + '–' + time(r.endTs) + '  实测 ' + r.actual + '，预测 ' +
+        r.predicted + '，' + r.ratio + ' 倍，偏差 ' + (r.ratio >= 1 ? '+' : '') +
+        ((r.ratio - 1) * 100).toFixed(1) + '%');
+    }
+  } else if (w.kind === 'cut' || w.kind === 'expand') {
+    lines.push('旧记录未保存完整的分段实测和预测值。');
+  }
+  return lines.join('\n');
+}
+
+function renderForecastHistory(fp) {
+  // Older servers expose only retained warnings. Treat these as historical.
+  const history = fp.events || fp.warnings || [];
+  const current = fp.events ? fp.warnings || [] : [];
+  const past = history.filter(e => !current.some(w => w.at === e.at && w.type === e.type && w.window === e.window));
+  forecastInfo.hidden = !current.length && !past.length;
+  if (forecastInfo.hidden) { forecastDetail.textContent = ''; openForecast(false); return; }
+  const head = current[0];
+  const prefix = head?.window === '5h' ? '5 小时' : '';
+  forecastBadge.textContent = head ? prefix + head.badge : '用量历史';
+  forecastBadge.className = head ? (head.kind === 'expand' ? 'badge ok' : 'badge bad') : 'badge';
+  const text = [];
+  if (current.length) text.push('当前提示', ...current.map(forecastDescription));
+  if (past.length) text.push('历史记录', ...past.map(forecastDescription));
+  text.push('偏差反映用量与本地预测的差异，无法据此确认套餐额度变化。');
+  const content = text.join('\n\n');
+  if (forecastDetail.textContent !== content) forecastDetail.textContent = content;
+}
+
+function renderForecast(fp) {
+  const etaText = $('etaText');
+  const help = $('etaHelp');
+  if (!fp || (!fp.ok && !fp.learning)) {
+    etaText.textContent = '';
+    etaText.className = 'eta';
+    help.hidden = true;
+    forecastInfo.hidden = true;
+    forecastDetail.textContent = '';
+    $('etaTip').textContent = '';
+    openForecast(false);
+    return;
+  }
+  const cutoff = fp.cutoffPercent;
+  const toCutoff = fp.etaToCutoffMinutes;
+  let text = '';
+  let cls = 'eta';
+  if (fp.status === 'exhausted') {
+    text = '额度已耗尽' + (fp.resetAt ? '，' + time(fp.resetAt).slice(0, 5) + ' 重置' : '');
+    cls = 'eta bad';
+  } else if (fp.status === 'cutoff' || (!fp.learning && Number.isFinite(toCutoff) && toCutoff <= 0)) {
+    text = '已到熔断线';
+    cls = 'eta bad';
+  } else if (fp.learning || fp.status === 'learning') {
+    text = '5 小时额度学习中' + sampleProgress(fp);
+  } else if (toCutoff == null) {
+    text = fp.unpriced ? '当前模型仍在学习中' : '近期用量不足，暂无法估算剩余时间';
+    cls = 'eta';
+  } else if (fp.survivesUntilReset) {
+    text = '预计可用 ' + minutesLabel(toCutoff) + '，能撑到重置';
+    cls = 'eta';
+  } else {
+    text = '预计 ' + minutesLabel(toCutoff) + '后到 ' + cutoff + '%';
+    cls = toCutoff < 20 ? 'eta bad' : toCutoff < 60 ? 'eta warn' : 'eta';
+  }
+  etaText.textContent = text;
+  etaText.className = cls;
+
+  const parts = ['按本机当前账号的历史用量分别校准'];
+  const pools = Array.isArray(fp.windows) ? fp.windows : [fp, fp.monthly].filter(Boolean);
+  for (const w of pools) {
+    const name = ({ '5h':'5 小时', month_total:'月总', month_code:'月 Coding ' })[w.id || '5h'];
+    if (!name) continue;
+    const usage = Number.isFinite(w.usedPercent) ? '已用 ' + w.usedPercent + '%，' : '';
+    const eta = !w.learning && Number.isFinite(w.etaToFullMinutes) ? '，预计 ' + minutesLabel(w.etaToFullMinutes) + '后用尽' : '';
+    parts.push(name + '额度' + usage + (w.learning ? '学习中' : '有效样本') + sampleProgress(w) + eta);
+  }
+  if (!fp.learning && fp.status !== 'learning') {
+    parts.push('并发 ' + (fp.activeConcurrency || 0) + ' 个 Kimi 代理');
+    if (fp.dutyCyclePercent != null) parts.push('占空比 ' + fp.dutyCyclePercent.toFixed(0) + '%');
+    if (fp.coldCacheEtaMinutes != null) parts.push('全冷缓存情景下 ' + minutesLabel(fp.coldCacheEtaMinutes) + ' 到熔断线');
+    if (fp.estimatedTurnsLeft != null) parts.push('约 ' + fp.estimatedTurnsLeft + ' 步');
+    if (fp.ratePerMin != null) parts.push('当前速率 ' + fp.ratePerMin.toFixed(2) + '%/分');
+    if (fp.observedRatePerMin != null) parts.push('实测速率 ' + fp.observedRatePerMin.toFixed(2) + '%/分');
+  }
+  help.hidden = false;
+  $('etaTip').textContent = parts.join('\n');
+
+  renderForecastHistory(fp);
+}
+
+function sampleProgress(pool) {
+  const needed = pool.learning && pool.minSamples ? '/' + pool.minSamples : '';
+  return '（' + (pool.fitSamples || 0) + needed + ' 条）';
+}
+
+function minutesLabel(min) {
+  if (min === null || min === undefined) return '—';
+  const total = Math.round(min);
+  if (total >= 60) {
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return m ? h + ' 小时 ' + m + ' 分' : h + ' 小时';
+  }
+  return total + ' 分钟';
+}
+function etaClock(ts) {
+  const now = new Date(serverNow());
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  const hm = p(d.getHours()) + ':' + p(d.getMinutes());
+  const dayStart = t => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  const diffDays = Math.round((dayStart(d) - dayStart(now)) / 86400000);
+  if (diffDays === 0) return hm;
+  if (diffDays === 1) return '明日 ' + hm;
+  if (diffDays === 2) return '后日 ' + hm;
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + hm;
+}
+
+function budgetModel(s) {
+  const fullPct = Math.round((s.budgetProgress || 0) * 100);
+  const cold = ((s.budgetUsedRatio || 0) * 0.5).toFixed(2);
+  const hasCap = !s.manualExtended && typeof s.defaultCapBudgetProgress === 'number' && isFinite(s.defaultCapBudgetProgress) && s.defaultCapBudgetProgress > 0;
+  const displayPct = hasCap ? Math.min(100, Math.round(((s.budgetProgress || 0) / s.defaultCapBudgetProgress) * 100)) : Math.min(100, fullPct);
+  const tone = displayPct >= 98 ? 'bad' : displayPct > 80 ? 'hot' : '';
+  const cls = (tone ? tone + ' ' : '') + (displayPct < 6 ? 'no-bbl' : '');
+  const title = '保温消耗 ' + s.cost + ' / 预算上限 ' + s.ceiling + '（未缓存输入等价 token · 总盈亏 ' + fullPct + '% · 折合 ' + cold + ' 次冷启动）';
+  const leftHtml = stopEtaHtml(s) || ('保温预算已用 ' + displayPct + '%');
+  const rightLabel = displayPct + '%';
+  return { displayPct, cls, title, leftHtml, rightLabel };
+}
+
+function budget(s) {
+  const m = budgetModel(s);
+  return '<div class="budget"><div class="row" title="' + esc(m.title) + '"><span class="tick" data-stopeta="' + s.id + '">' + m.leftHtml + '</span><span class="pct">' + esc(m.rightLabel) + '</span></div>' +
+    '<div class="bar"><i class="' + m.cls + '" style="width:' + m.displayPct + '%"><span class="bbl"></span><span class="bbl b2"></span><span class="bbl b3"></span></i></div></div>';
+}
+
+function execBadge(s) {
+  return s.taskActive === true ? '<span class="exec-badge"><span class="exec-spin" style="animation-delay:-' + (Date.now() % 900) + 'ms"></span>执行中</span>' : '';
+}
+
+function switchBtn(act, id, on, label) {
+  return '<button class="switch" data-act="' + act + '" data-id="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="track"></span><span>' + label + '</span></button>';
+}
+
+function actions(s) {
+  if (latest?.paused) return '<div class="actions"></div>';
+  const isSub = s.kind === 'subagent';
+  const toggle = isSub ? switchBtn('toggle', s.id, s.warmEnabled, '保温') : '';
+  const extend = !isSub && s.state !== 'stopped' ? switchBtn('extend', s.id, s.manualExtended, '持续续期') : '';
+  return '<div class="actions">' + toggle + extend +
+    '<button class="danger" data-act="stop" data-id="' + s.id + '">结束保温</button></div>';
+}
+
+// A session with no scheduled heartbeat (skipped, stopped, disabled) shows no countdown.
+function hasSchedule(s) {
+  return !!(s.nextHeartbeatAt && s.status !== 'stopped' && s.warmEnabled);
+}
+
+function metaLine(s) {
+  const parts = [];
+  if (s.workspace) parts.push('工作区 ' + esc(s.workspace));
+  parts.push('模型 ' + esc(s.model || '—'));
+  parts.push('前缀 ' + esc(s.prefixLabel) + (s.prefixEstimated ? '（估算）' : ''));
+  parts.push('已保温 <span class="tick" data-warmed="' + s.id + '">' + esc(warmedText(s)) + '</span>');
+  if (hasSchedule(s)) parts.push('下次加温 <span class="tick" data-countdown="' + s.id + '">' + esc(countdownText(s)) + '</span>');
+  parts.push('保活 ' + s.heartbeats + ' 次');
+  if (s.stopReason) parts.push('停止原因：' + esc(STOP_LABEL[s.stopReason] || s.stopReason));
+  return '<div class="meta">' + parts.map(p => '<span>' + p + '</span>').join('') + '</div>';
+}
+
+// Rebuilt from the absolute stopEtaAt so the line ticks between polls.
+// Only the leading [状态] tag carries accent color; the rest stays neutral.
+function stopEtaHtml(s) {
+  if (s.state === 'paused') return '';
+  if (s.stopEtaAt == null) return s.manualExtended ? '<span class="eta-tag">手动延长</span> · 受预算上限与缓存过期保护' : '';
+  const ms = Math.max(0, s.stopEtaAt - serverNow());
+  const span = esc(minutesLabel(ms / 60000));
+  const clock = esc(etaClock(s.stopEtaAt));
+  const cfg = (latest && latest.config) || {};
+  if (s.stopEtaReason === 'idle_cap') {
+    const h = Math.round((cfg.idleCapMinutes || 240) / 60);
+    return '消息将保温至 ' + clock + '（空闲对话自动保温 ' + h + ' 小时，剩 ' + span + '）';
+  }
+  if (s.stopEtaReason === 'task_cap') {
+    const h = Math.round((cfg.activeTaskCapMinutes || 480) / 60);
+    return '<span class="eta-tag">后台任务中</span> · 消息将保温至 ' + clock + '（未结束的任务保温 ' + h + ' 小时，剩 ' + span + '）';
+  }
+  if (s.manualExtended) {
+    const totalHours = Math.max(1, Math.round((warmedMsNow(s) + ms) / 3600000));
+    return '<span class="eta-tag">手动延长</span> · 消息将保温至 ' + clock + '（本次共保温约 ' + totalHours + ' 小时）';
+  }
+  return '消息将保温至 ' + clock + '（预计约 ' + span + '后达预算上限）';
+}
+
+function sideHtml(s) {
+  return '<div class="card-side">' + actions(s) + '<div class="spark" data-spark="' + s.id + '"></div>' +
+    '<div class="legend"><span><i class="c1"></i>缓存命中</span><span><i class="c2"></i>输出占比</span></div></div>';
+}
+
+function childHtml(c) {
+  return '<div class="child" data-sid="' + c.id + '"><div class="card"><div class="card-main"><div class="head"><span class="quote">' + ICON.branch + '子Agent</span><span class="title">' + esc(c.title) + '</span>' +
+    execBadge(c) + stateMark(c) + hitBadge(c) + '</div>' +
+    metaLine(c) + budget(c) + '</div>' + sideHtml(c) + '</div></div>';
+}
+
+// Skipped and stopped sessions live in the compact secondary section.
+function isParked(s) {
+  return s.state === 'waiting_request' || s.state === 'stopped' || s.state === 'skipped_small' || s.state === 'skipped_model';
+}
+
+function parkedGroups(d) {
+  const parked = [];
+  const walk = list => {
+    for (const s of list) {
+      if (isParked(s)) parked.push(s);
+      walk(s.children || []);
+    }
+  };
+  walk(d.sessions || []);
+  return parked;
+}
+
+function parkedReason(s) {
+  if (s.state === 'stopped') return '已停止 · ' + (STOP_LABEL[s.stopReason] || s.stopReason || '');
+  return STATE_LABEL[s.state] || s.state;
+}
+
+function isSkippedOrResumable(s) {
+  if (s.state === 'skipped_small' || s.state === 'skipped_model') return true;
+  if (s.state === 'stopped' && s.stopReason === 'manual') return true;
+  return false;
+}
+
+function resumeCountdownText(s) {
+  if (!s.canResume || !s.resumeDeadlineAt) return '';
+  const leftMs = Math.max(0, s.resumeDeadlineAt - Date.now());
+  const sec = Math.ceil(leftMs / 1000);
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  return '可在 ' + mm + ':' + ss + ' 内恢复';
+}
+
+function poolRowHtml(s) {
+  const reason = s.canResume ? ('已手动停止 · ' + resumeCountdownText(s)) : parkedReason(s);
+  const resumeBtn = s.canResume ? '<button class="resume" data-act="resume" data-id="' + s.id + '">恢复保温</button>' : '';
+  return '<div class="row-item" data-row="' + s.id + '"><span class="row-title" title="' + esc(s.firstUser) + '">' + esc(s.title) + '</span>' +
+    '<span class="row-state"><span>' + esc(reason) + '</span><span>前缀 ' + esc(s.prefixLabel) + '</span></span>' +
+    '<span class="row-actions">' + resumeBtn + '<button class="danger" data-act="remove" data-id="' + s.id + '">移除</button></span></div>';
+}
+
+function renderOnePool(poolId, countId, bodyId, items, isOpen) {
+  const pool = $(poolId);
+  if (!items.length) {
+    pool.hidden = true;
+    $(bodyId).innerHTML = '';
+    pool.dataset.key = '';
+    return;
+  }
+  pool.hidden = false;
+  if (isOpen && !pool.classList.contains('open')) pool.classList.add('open');
+  $(countId).textContent = items.length + ' 个';
+  const key = items.map(s => s.id + ':' + s.state + ':' + (s.stopReason || '') + ':' + (s.canResume ? Math.floor((s.resumeDeadlineAt - Date.now()) / 10000) : 0) + ':' + s.prefixLabel).join('|');
+  if (pool.dataset.key !== key) {
+    pool.dataset.key = key;
+    $(bodyId).innerHTML = items.map(poolRowHtml).join('');
+  }
+}
+
+function updatePool(d) {
+  const parked = parkedGroups(d);
+  const skipped = parked.filter(isSkippedOrResumable);
+  const cold = parked.filter(s => !isSkippedOrResumable(s));
+  renderOnePool('poolSkipped', 'poolSkippedCount', 'poolSkippedBody', skipped, poolSkippedOpen);
+  renderOnePool('poolCold', 'poolColdCount', 'poolColdBody', cold, poolColdOpen);
+}
+
+function sessionHtml(s) {
+  const children = (s.children || []).length ? '<div class="children">' + s.children.map(childHtml).join('') + '</div>' : '';
+  const quote = s.kind === 'subagent' ? '<span class="quote">' + ICON.branch + '子Agent</span>' : '';
+  return '<div class="session" data-sid="' + s.id + '"><div class="card"><div class="card-main"><div class="head">' + quote + '<span class="title" title="' + esc(s.firstUser) + '">' + esc(s.title) + '</span>' +
+    execBadge(s) + stateMark(s) + hitBadge(s) + '</div>' +
+    metaLine(s) + budget(s) + '</div>' + sideHtml(s) + '</div>' + children + '</div>';
+}
+
+
+// ---- Markerless sparkline with hover-only markers --------------------------
+const sparkData = new Map(); // session id -> history array
+const sparkHover = { id: null, index: null, x: 0, y: 0 };
+
+function fmtNum(n) { return Number(n || 0).toLocaleString('zh-CN'); }
+function hms(ts) { const d = new Date(ts); const p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+// Catmull-Rom through the points, emitted as cubic bezier segments.
+function smoothPath(pts) {
+  if (!pts.length) return '';
+  if (pts.length === 1) return 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+  let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const t = 0.2;
+    const c1x = p1[0] + (p2[0] - p0[0]) * t;
+    const c1y = p1[1] + (p2[1] - p0[1]) * t;
+    const c2x = p2[0] - (p3[0] - p1[0]) * t;
+    const c2y = p2[1] - (p3[1] - p1[1]) * t;
+    d += ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+  }
+  return d;
+}
+
+function sparkSvg(history, w, h, sid) {
+  const padX = 7, padTop = 9, padBottom = 6;
+  const innerW = Math.max(1, w - padX * 2), innerH = Math.max(1, h - padTop - padBottom);
+  const n = history.length;
+  const xAt = i => n <= 1 ? padX + innerW / 2 : padX + (innerW * i) / (n - 1);
+  const yHit = v => padTop + innerH * (1 - Math.max(0, Math.min(1, Number(v || 0))));
+  let outMax = 0;
+  for (let i = 0; i < n; i++) {
+    const v = Number(history[i].outputShare || 0);
+    if (v > outMax) outMax = v;
+  }
+  const outCeil = Math.max(0.02, Math.min(1, outMax * 1.2));
+  const yOut = v => padTop + innerH * (1 - Math.max(0, Math.min(1, Number(v || 0) / outCeil)));
+  const gid = String(sid || 'g').replace(/[^a-zA-Z0-9_-]/g, '');
+  const defs = '<defs>' +
+    '<linearGradient id="hitG_' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop class="hit-stop" offset="0%" stop-opacity="0.22"/>' +
+      '<stop class="hit-stop" offset="100%" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="outG_' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#FFD1D4" stop-opacity="0.16"/>' +
+      '<stop offset="100%" stop-color="#FFD1D4" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<filter id="glow_' + gid + '" x="-10%" y="-20%" width="120%" height="140%">' +
+      '<feGaussianBlur stdDeviation="1.4" result="b"/>' +
+      '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+    '</filter>' +
+  '</defs>';
+  let grid = '';
+  for (let g = 0; g <= 2; g++) {
+    const y = (padTop + (innerH * g) / 2).toFixed(1);
+    grid += '<line x1="0" y1="' + y + '" x2="' + w + '" y2="' + y + '" stroke="rgba(225,227,230,0.06)" stroke-width="1"/>';
+  }
+  const baseY = (padTop + innerH).toFixed(1);
+  let body = '';
+  if (n > 0) {
+    const series = [
+      { key: 'outputShare', cls: 'out', fill: 'url(#outG_' + gid + ')', yFn: yOut },
+      { key: 'cacheHitRate', cls: 'hit', fill: 'url(#hitG_' + gid + ')', yFn: yHit },
+    ];
+    for (const sr of series) {
+      const pts = n === 1
+        ? [[padX, sr.yFn(history[0][sr.key])], [w - padX, sr.yFn(history[0][sr.key])]]
+        : history.map((p, i) => [xAt(i), sr.yFn(p[sr.key])]);
+      const d = smoothPath(pts);
+      const area = d + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + baseY + ' L' + pts[0][0].toFixed(1) + ',' + baseY + ' Z';
+      body += '<path d="' + area + '" fill="' + sr.fill + '"/>';
+      body += '<path class="' + sr.cls + '-line" d="' + d + '" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow_' + gid + ')"/>';
+    }
+  }
+  let hover = '';
+  if (sparkHover.id && n > 0 && sparkHover.index != null && sparkHover.index < n) {
+    const idx = sparkHover.index;
+    const p = history[idx];
+    const x = xAt(idx).toFixed(1);
+    hover = '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + h + '" stroke="rgba(225,227,230,0.22)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<circle class="out-dot" cx="' + x + '" cy="' + yOut(p.outputShare).toFixed(1) + '" r="3.2" stroke="#1A1A1A" stroke-width="1.6"/>' +
+      '<circle class="hit-dot" cx="' + x + '" cy="' + yHit(p.cacheHitRate).toFixed(1) + '" r="3.4" stroke="#1A1A1A" stroke-width="1.6"/>';
+  }
+  return { svg: '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + defs + grid + body + hover + '</svg>', xAt, n };
+}
+
+function drawSpark(el) {
+  const id = el.dataset.spark;
+  const history = sparkData.get(id) || [];
+  const w = Math.max(120, Math.round(el.clientWidth || 240));
+  const h = Math.max(40, Math.round(el.clientHeight || 84));
+  const hovering = sparkHover.id === id ? sparkHover.index : '';
+  const key = JSON.stringify(history) + '|' + w + 'x' + h + '|' + hovering;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  const { svg } = sparkSvg(history, w, h, id);
+  el.innerHTML = svg + (history.length ? '' : '<div class="spark-empty">等待首次调用</div>');
+}
+
+function drawAllSparks() {
+  document.querySelectorAll('.spark[data-spark]').forEach(drawSpark);
+}
+
+function collectHistory(d) {
+  sparkData.clear();
+  for (const s of d.sessions || []) {
+    if (!isParked(s)) sparkData.set(s.id, s.history || []);
+    for (const c of s.children || []) {
+      if (!isParked(c)) sparkData.set(c.id, c.history || []);
+    }
+  }
+}
+
+function sparkIndexAt(el, clientX) {
+  const history = sparkData.get(el.dataset.spark) || [];
+  if (!history.length) return null;
+  const rect = el.getBoundingClientRect();
+  const padX = 6;
+  const innerW = Math.max(1, rect.width - padX * 2);
+  if (history.length === 1) return 0;
+  const rel = (clientX - rect.left - padX) / innerW;
+  return Math.max(0, Math.min(history.length - 1, Math.round(rel * (history.length - 1))));
+}
+
+function showSparkTip(el, index, clientX, clientY) {
+  const tip = $('sparkTip');
+  const history = sparkData.get(el.dataset.spark) || [];
+  const p = history[index];
+  if (!p) { tip.style.display = 'none'; return; }
+  const inputTotal = (p.cachedTokens || 0) + (p.uncachedInputTokens || 0);
+  const outShare = inputTotal + (p.outputTokens || 0) > 0 ? (p.outputTokens || 0) / (inputTotal + (p.outputTokens || 0)) : 0;
+  tip.innerHTML = '<div><b>' + hms(p.ts) + '</b>　<span class="k">' + (p.kind === 'heartbeat' ? '保温心跳' : '真实请求') + '</span></div>' +
+    '<div><span class="hit-c">缓存命中: ' + ((p.cacheHitRate || 0) * 100).toFixed(2) + '%</span></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap"><span><span class="k">缓存读</span> ' + fmtNum(p.cachedTokens) + '</span><span><span class="k">新输入</span> ' + fmtNum(p.uncachedInputTokens) + '</span><span><span class="k">输出</span> ' + fmtNum(p.outputTokens) + '</span></div>' +
+    '<div><span class="out-c">输出占比: ' + (outShare * 100).toFixed(1) + '%</span>　<span class="k">输入占比: ' + ((1 - outShare) * 100).toFixed(1) + '%</span></div>';
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = clientX + 14, top = clientY + 14;
+  if (left + tw > window.innerWidth - 8) left = clientX - tw - 14;
+  if (top + th > window.innerHeight - 8) top = clientY - th - 14;
+  tip.style.left = Math.max(4, left) + 'px';
+  tip.style.top = Math.max(4, top) + 'px';
+}
+
+function refreshHoverTip() {
+  if (!sparkHover.id) return;
+  const el = document.querySelector('.spark[data-spark="' + sparkHover.id + '"]');
+  const history = sparkData.get(sparkHover.id) || [];
+  if (!el || !history.length) { sparkHover.id = null; $('sparkTip').style.display = 'none'; return; }
+  if (sparkHover.index >= history.length) sparkHover.index = history.length - 1;
+  showSparkTip(el, sparkHover.index, sparkHover.x, sparkHover.y);
+}
+
+document.addEventListener('mousemove', ev => {
+  const el = ev.target.closest && ev.target.closest('.spark[data-spark]');
+  if (!el) {
+    if (sparkHover.id) { sparkHover.id = null; sparkHover.index = null; $('sparkTip').style.display = 'none'; drawAllSparks(); }
+    return;
+  }
+  const idx = sparkIndexAt(el, ev.clientX);
+  const prevId = sparkHover.id;
+  sparkHover.id = el.dataset.spark;
+  sparkHover.index = idx;
+  sparkHover.x = ev.clientX;
+  sparkHover.y = ev.clientY;
+  if (prevId && prevId !== sparkHover.id) drawAllSparks(); else drawSpark(el);
+  if (idx == null) $('sparkTip').style.display = 'none'; else showSparkTip(el, idx, ev.clientX, ev.clientY);
+});
+
+window.addEventListener('resize', () => drawAllSparks());
+
+
+// ---- 1-second local ticker for countdown / warmed duration -------------------
+// Uses the server clock from the latest status payload, advanced by local elapsed time,
+// so the displayed timers tick every second between /api/status polls.
+const timerSessions = new Map();
+let clockBase = { serverNow: Date.now(), localAt: Date.now() };
+
+function serverNow() { return clockBase.serverNow + (Date.now() - clockBase.localAt); }
+
+function quotaHardStopped() {
+  return !!(latest && latest.quota && latest.quota.hardStopped);
+}
+
+function countdownText(s) {
+  if (!hasSchedule(s)) return '—';
+  if (quotaHardStopped()) {
+    const reset = latest.quota.resetLabel;
+    return '额度耗尽已暂停' + (reset ? '，' + reset + ' 刷新' : '');
+  }
+  return countdown(countdownMs(s));
+}
+
+function countdownMs(s) {
+  if (!hasSchedule(s)) return null;
+  return Math.max(0, s.nextHeartbeatAt - serverNow());
+}
+
+function warmedMsNow(s) {
+  const base = s.warmedMs || 0;
+  if (!s.warmedMs || latest?.paused || s.status === 'stopped') return base;
+  return base + Math.max(0, serverNow() - clockBase.serverNow);
+}
+
+function warmedText(s) {
+  const total = Math.floor(warmedMsNow(s) / 1000);
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+  return (h > 0 ? h + 'h ' : '') + m + 'm ' + sec + 's';
+}
+
+function rememberTimers(d) {
+  clockBase = { serverNow: typeof d.now === 'number' ? d.now : Date.now(), localAt: Date.now() };
+  timerSessions.clear();
+  for (const s of d.sessions || []) {
+    timerSessions.set(s.id, s);
+    for (const c of s.children || []) timerSessions.set(c.id, c);
+  }
+}
+
+function tickTimers() {
+  document.querySelectorAll('[data-countdown]').forEach(el => {
+    const s = timerSessions.get(el.dataset.countdown);
+    if (!s) return;
+    const text = countdownText(s);
+    if (el.textContent !== text) el.textContent = text;
+  });
+  document.querySelectorAll('[data-warmed]').forEach(el => {
+    const s = timerSessions.get(el.dataset.warmed);
+    if (!s) return;
+    const text = warmedText(s);
+    if (el.textContent !== text) el.textContent = text;
+  });
+  document.querySelectorAll('[data-stopeta]').forEach(el => {
+    const s = timerSessions.get(el.dataset.stopeta);
+    if (!s) return;
+    const h = stopEtaHtml(s);
+    if (h && el.innerHTML !== h) el.innerHTML = h;
+  });
+  updateAbortButton();
+  updateAbortModal();
+}
+
+
+let setupOpen = false;
+function renderSetup(setup) {
+  const card = $('setupCard');
+  if (!setup) { card.hidden = true; return; }
+  const auto = setup.configured === false;
+  card.hidden = !(auto || setupOpen);
+  const bits = [];
+  bits.push(setup.configured ? '已接入保温代理' : '尚未接入保温代理');
+  bits.push(setup.found ? '配置文件 ' + setup.configPath : '未找到 config.toml');
+  if (setup.defaultModel) bits.push('当前默认模型 ' + setup.defaultModel);
+  if (setup.backupAvailable) bits.push('有可恢复的备份');
+  $('setupInfo').innerHTML = bits.map(b => '<span>' + esc(b) + '</span>').join('');
+  $('setupRestore').hidden = !setup.backupAvailable;
+}
+$('setupToggle').onclick = () => { setupOpen = !setupOpen; renderSetup(latest && latest.setup); };
+// Acknowledgement is scoped to this page and never stored with a local path.
+let acknowledgedSetup = null;
+let pendingSetup = null;
+function setupIdentity(info) {
+  if (!info?.configPath) return null;
+  return JSON.stringify([info.configPath, info.revision, info.found, info.configured, info.defaultModel, info.officialModelsCount, info.keepWarmModelsCount, info.hasApiKey, info.backupAvailable]);
+}
+function setupOptions() {
+  return {
+    syncModels: $('setupSync').checked,
+    switchDefaultModel: $('setupDefault').checked,
+    hideOfficialModels: $('setupHide').checked,
+  };
+}
+$('setupApply').onclick = () => {
+  const identity = setupIdentity(latest?.setup);
+  if (!identity || !latest.setup.found) {
+    $('setupResult').textContent = '请先刷新页面，核对配置文件位置。';
+    return;
+  }
+  const intent = { identity, revision: latest.setup.revision, options: setupOptions() };
+  if (latest.setup.configured && latest.setup.configPath === acknowledgedSetup) return applySetup(intent);
+  pendingSetup = intent;
+  $('setupAccept').checked = false;
+  $('setupConfirm').disabled = true;
+  $('setupRisk').showModal();
+};
+$('setupAccept').onchange = () => { $('setupConfirm').disabled = !$('setupAccept').checked; };
+$('setupCancel').onclick = () => $('setupRisk').close();
+$('setupRisk').onclose = () => { if (!$('setupRisk').open) pendingSetup = null; };
+$('setupConfirm').onclick = () => {
+  if (!$('setupRisk').open || !pendingSetup || !$('setupAccept').checked) return;
+  const intent = pendingSetup;
+  pendingSetup = null;
+  $('setupRisk').close();
+  return applySetup(intent);
+};
+async function applySetup(intent) {
+  setupOpen = true;
+  const result = $('setupResult');
+  $('setupApply').disabled = $('setupRestore').disabled = true;
+  let submitted = false;
+  try {
+    result.textContent = '正在核对配置…';
+    const current = await api('/api/setup/status');
+    if (!current.ok || intent.identity !== setupIdentity(current) || intent.identity !== setupIdentity(latest?.setup)
+        || JSON.stringify(intent.options) !== JSON.stringify(setupOptions())) {
+      acknowledgedSetup = null;
+      result.textContent = '配置已变化或无法核对，请重新确认后接入。';
+      return;
+    }
+    submitted = true;
+    result.textContent = '正在写入…';
+    const body = { ...intent.options };
+    if (intent.revision !== undefined) body.expectedRevision = intent.revision;
+    const r = await api('/api/setup/apply', body);
+    if (r.code === 'setup_conflict') {
+      acknowledgedSetup = null;
+      result.textContent = '配置已被修改，未覆盖文件。请重新读取配置并确认接入。';
+      return;
+    }
+    if (r.ok) acknowledgedSetup = current.configPath;
+    result.textContent = r.ok
+      ? '已写入。新增模型 ' + ((r.addedModels || []).length) + ' 个' + (r.backupPath ? '，备份：' + r.backupPath : '')
+      : '写入失败：' + (r.error || '未知错误');
+  } catch {
+    result.textContent = submitted ? '无法确认是否写入，请检查配置和备份。' : '核对失败，未提交接入配置。';
+  } finally {
+    $('setupApply').disabled = $('setupRestore').disabled = false;
+    refresh();
+  }
+}
+$('setupRestore').onclick = async () => {
+  acknowledgedSetup = null;
+  const r = await api('/api/setup/restore', {});
+  $('setupResult').textContent = r.ok ? '已恢复备份：' + r.restoredFrom : '恢复失败：' + (r.error || '没有备份');
+  refresh();
+};
+
+const ROI_REASON = { break_even:'到达盈亏线停保', manual:'手动停保', cache_miss:'缓存未命中停保', cache_expired:'缓存过期停保', idle_cap:'4 小时空闲上限', task_cap:'8 小时任务上限', errors:'心跳失败停保', evicted:'会话淘汰', restart:'重启丢失', real_miss:'真实请求未命中', other:'其他' };
+
+function renderRoi(roi) {
+  const row = $('roiRow');
+  if (!roi || !roi.ok) { row.hidden = true; return; }
+  row.hidden = false;
+  const cycles = roi.cycles || 0;
+  const pctText = (roi.effectivePercent == null ? 0 : roi.effectivePercent).toFixed(1);
+  const net = roi.netSavedPct;
+  const parts = [];
+  if (cycles > 0) parts.push('有效保温 <span class="roi-num">' + (roi.effective || 0) + '</span>/<span class="roi-num">' + cycles + '</span>，占 <span class="roi-num">' + pctText + '%</span>');
+  if (net == null || roi.pricing?.source !== 'fit') parts.push('月额度节约量学习中');
+  else parts.push('净节约 <span class="roi-num">' + net.toFixed(2) + '%</span> 月额度');
+  if (roi.fiveHourWindows != null) parts.push('≈ <span class="roi-num">' + roi.fiveHourWindows.toFixed(2) + '</span> 个 5 小时窗口');
+  $('roiText').innerHTML = parts.join(' · ');
+
+  const help = $('roiHelp');
+  help.hidden = false;
+  const pricing = roi.pricing || {};
+  const bits = [];
+  if (pricing.source === 'fit') {
+    if (roi.heartbeatCostPct != null) bits.push('心跳成本 ' + roi.heartbeatCostPct.toFixed(3) + '% 月额度');
+    if (roi.grossSavedPct != null) bits.push('毛节约 ' + roi.grossSavedPct.toFixed(3) + '% 月额度');
+    bits.push('本机当前账号有效样本 ' + (pricing.fitSamples || 0) + ' 条');
+  } else bits.push('本机当前账号的月额度消耗仍在学习中');
+  if (roi.percentPerFiveHourWindow != null) bits.push('1 个 5 小时窗口 ≈ ' + roi.percentPerFiveHourWindow.toFixed(2) + '% 月额度');
+  if (roi.fiveHourWindows == null || (roi.fiveHourFit && roi.fiveHourFit.available === false)) bits.push('5 小时窗口拟合样本不足，暂不折算');
+  const why = Object.entries(roi.wastedReasons || {}).filter(([, v]) => v).map(([k, v]) => (ROI_REASON[k] || k) + ' ' + v).join('，');
+  if (why) bits.push('浪费原因明细：' + why);
+  if (pricing.planHint) bits.push('套餐提示：' + pricing.planHint);
+  if (roi.since) bits.push('统计起点 ' + new Date(roi.since).toLocaleString('zh-CN', { hour12: false }));
+  $('roiTip').textContent = bits.join('；') + '。';
+}
+
+let abortModalOpen = false;
+let restoring = false;
+let saving = false;
+function updateAbortButton() {
+  const btn = $('pauseBtn');
+  const stopped = !!latest?.paused;
+  btn.disabled = !latest || saving;
+  btn.textContent = stopped ? '恢复保温' : '停止保温';
+  btn.classList.toggle('undo', stopped);
+  const notice = $('warmNotice');
+  notice.hidden = !stopped;
+  notice.textContent = stopped ? '保温已停止。当前和新对话均不发送心跳，直到手动恢复。' : '';
+  const warning = $('saveWarning');
+  warning.hidden = !latest?.persistence?.state?.error && latest?.error !== 'state_write_failed';
+  if (stopped && warning.hidden && latest.persistence?.state) notice.textContent += '重启代理后仍有效。';
+  warning.textContent = warning.hidden ? '' : '本地状态保存失败，正在重试。重启后可能恢复到之前的设置。';
+}
+function updateAbortModal() {
+  if (!abortModalOpen) return;
+  $('abortModalTitle').textContent = restoring ? '恢复保温？' : '停止保温？';
+  $('warmActionDetail').textContent = restoring
+    ? '恢复后会立即为符合条件且缓存未过期的会话安排一次心跳，可能消耗额度。'
+    : '停止当前和未来所有对话的保温心跳。若保存成功，重启代理后仍保持停止，直到你手动恢复。';
+  $('warmActionHint').textContent = restoring
+    ? '已过期的缓存不会重建。新对话按原规则保温，额度保护继续生效。'
+    : '额度保护仍可能拦截新对话和续聊。停止期间缓存可能过期。';
+  $('abortConfirm').textContent = restoring ? '确认恢复' : '确认停止';
+}
+function openAbortModal() {
+  restoring = !!latest?.paused;
+  abortModalOpen = true;
+  $('abortModal').hidden = false;
+  updateAbortModal();
+}
+function closeAbortModal() {
+  abortModalOpen = false;
+  $('abortModal').hidden = true;
+}
+
+const PREVIEW_MODE = new URLSearchParams(location.search).get('preview') === '1';
+const previewState = { extended: false, dismissed: false };
+
+function withPreview(raw) {
+  if (!PREVIEW_MODE) return raw;
+  const now = typeof raw.now === 'number' ? raw.now : Date.now();
+  const qRaw = raw.quota || {};
+  const quota = (!qRaw.available || qRaw.usedPercent < 10)
+    ? { ...qRaw, available: true, usedPercent: 84, cutoffPercent: qRaw.cutoffPercent || 90, hardStopPercent: qRaw.hardStopPercent ?? 97, source: 'preview', resetLabel: qRaw.resetLabel || '06:30' }
+    : qRaw;
+  const sessions = [...(raw.sessions || [])];
+  if (!previewState.dismissed && !raw.paused) {
+    const hist = [];
+    for (let i = 0; i < 10; i++) {
+      const input = 64000 + i * 650;
+      const cachedTokens = Math.round(input * (0.91 + (i % 3) * 0.025));
+      const outputTokens = 1800 + (i % 4) * 420;
+      hist.push({
+        ts: now - (10 - i) * 1800000,
+        kind: 'step',
+        cacheHitRate: cachedTokens / input,
+        outputShare: outputTokens / (input + outputTokens),
+        cachedTokens,
+        uncachedInputTokens: input - cachedTokens,
+        outputTokens,
+        totalTokens: input + outputTokens
+      });
+    }
+    sessions.unshift({
+      id: '__preview_7h5',
+      kind: 'main',
+      title: '【演示】后台任务保温 7.5h / 8h',
+      firstUser: '预览模式：点击右侧「持续续期」查看已走进度条缩回动画',
+      workspace: 'kimi-warmside',
+      model: 'kimi-k2.5',
+      prefixLabel: '64.2K',
+      prefixEstimated: false,
+      state: 'warming',
+      status: 'warming',
+      warmEnabled: true,
+      taskActive: true,
+      manualExtended: previewState.extended,
+      warmedMs: 7.5 * 3600 * 1000,
+      nextHeartbeatAt: now + 12 * 60 * 1000 + 34000,
+      heartbeats: 18,
+      cost: 14400,
+      ceiling: 64000,
+      budgetProgress: 0.225,
+      budgetUsedRatio: 0.225,
+      defaultCapMinutes: 480,
+      defaultCapBudgetProgress: 0.24,
+      stopEtaAt: previewState.extended ? now + 24 * 3600 * 1000 : now + 30 * 60 * 1000,
+      stopEtaReason: previewState.extended ? 'cost_cap' : 'task_cap',
+      lastHitRate: hist[hist.length - 1].cacheHitRate,
+      history: hist,
+      children: []
+    });
+  }
+  return { ...raw, quota, sessions };
+}
+
+function render(raw) {
+  const d = withPreview(raw);
+  latest = d;
+  const q = d.quota || {};
+  if (q.available) {
+    const pct = Math.min(100, Math.max(0, Number(q.usedPercent || 0)));
+    $('quotaText').textContent = Math.round(pct) + '%（熔断线 ' + q.cutoffPercent + '%' + (q.resetLabel ? '，' + q.resetLabel + ' 刷新' : '') + (q.source === 'override' ? '，手动测试值' : q.source === 'preview' ? '，预览值' : '') + '）';
+    $('quotaBar').style.width = pct + '%';
+    const qCls = q.hardStopped || pct >= q.cutoffPercent ? 'bad' : pct > 80 ? 'hot' : '';
+    $('quotaBar').className = (qCls ? qCls + ' ' : '') + (pct < 6 ? 'no-bbl' : '');
+  } else {
+    $('quotaText').textContent = q.error || '暂无额度数据';
+    $('quotaBar').style.width = '0%';
+    $('quotaBar').className = 'no-bbl';
+  }
+  $('quotaMark').style.left = q.cutoffPercent + '%';
+  const gate = $('gate');
+  if (q.hardStopped) { gate.hidden = false; gate.textContent = q.hardStopReason ? String(q.hardStopReason).replace('，保温心跳暂停', '，保温心跳已暂停') : '已达 ' + q.hardStopPercent + '%，额度保护中'; gate.className = 'badge bad'; }
+  else if (q.gated) { gate.hidden = false; gate.textContent = '主对话已熔断'; gate.className = 'badge bad'; }
+  else { gate.hidden = true; gate.textContent = ''; gate.className = 'badge bad'; }
+  renderForecast(d.forecast);
+  renderRoi(d.roi);
+  renderSetup(d.setup);
+  rememberTimers(d);
+  updateAbortButton();
+  if (abortModalOpen && !!d.paused !== restoring) closeAbortModal();
+  collectHistory(d);
+  updateList(d);
+  updatePool(d);
+  drawAllSparks();
+  refreshHoverTip();
+  tickTimers();
+}
+
+// Reconciles the session list in place so polling never rebuilds unchanged cards
+// (which would drop hover state on the sparklines). Only active sessions live here.
+function activeSessions(d) {
+  const out = [];
+  for (const s of d.sessions || []) {
+    if (isParked(s)) continue;
+    const kids = (s.children || []).filter(c => !isParked(c));
+    out.push({ ...s, children: kids });
+  }
+  return out;
+}
+
+function patchCardInPlace(card, s) {
+  if (!card) return false;
+  const barFill = card.querySelector('.budget .bar > i');
+  const budgetRow = card.querySelector('.budget .row');
+  const budgetSpan = budgetRow && budgetRow.querySelector('span');
+  if (!barFill || !budgetRow || !budgetSpan) return false;
+
+  // Budget bar & merged ETA label (kept mounted so width/color transitions & bubbles never break)
+  const m = budgetModel(s);
+  const budgetPct = budgetRow.querySelector('.pct');
+  if (budgetRow.title !== m.title) budgetRow.title = m.title;
+  if (budgetSpan.innerHTML !== m.leftHtml) budgetSpan.innerHTML = m.leftHtml;
+  if (budgetPct && budgetPct.textContent !== m.rightLabel) budgetPct.textContent = m.rightLabel;
+  if (barFill.className !== m.cls) barFill.className = m.cls;
+  const targetW = m.displayPct + '%';
+  if (barFill.style.width !== targetW) barFill.style.width = targetW;
+
+  // Switch aria-pressed in place so knob slide transition never restarts
+  const extBtn = card.querySelector('.switch[data-act="extend"]');
+  if (extBtn) {
+    const pressed = s.manualExtended ? 'true' : 'false';
+    if (extBtn.getAttribute('aria-pressed') !== pressed) extBtn.setAttribute('aria-pressed', pressed);
+  }
+  const togBtn = card.querySelector('.switch[data-act="toggle"]');
+  if (togBtn) {
+    const pressed = s.warmEnabled ? 'true' : 'false';
+    if (togBtn.getAttribute('aria-pressed') !== pressed) togBtn.setAttribute('aria-pressed', pressed);
+  }
+
+  // Head title & badges (preserve running .exec-spin element)
+  const titleEl = card.querySelector('.head .title');
+  if (titleEl) {
+    if (titleEl.textContent !== s.title) titleEl.textContent = s.title;
+    if (titleEl.title !== (s.firstUser || '')) titleEl.title = s.firstUser || '';
+  }
+  const headEl = card.querySelector('.head');
+  if (headEl) {
+    const wantExec = s.taskActive === true;
+    const hasExec = headEl.querySelector('.exec-badge');
+    if (wantExec && !hasExec) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = execBadge(s);
+      if (titleEl && titleEl.nextSibling) headEl.insertBefore(tmp.firstElementChild, titleEl.nextSibling);
+      else headEl.appendChild(tmp.firstElementChild);
+    } else if (!wantExec && hasExec) {
+      hasExec.remove();
+    }
+    const stateHtml = stateMark(s);
+    const oldState = headEl.querySelector('.state, .pill');
+    if (oldState && oldState.outerHTML !== stateHtml) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = stateHtml;
+      oldState.replaceWith(tmp.firstElementChild);
+    }
+    const hitHtml = hitBadge(s);
+    const oldHit = headEl.querySelector('.hit');
+    if (hitHtml) {
+      if (!oldHit) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = hitHtml;
+        headEl.appendChild(tmp.firstElementChild);
+      } else if (oldHit.outerHTML !== hitHtml) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = hitHtml;
+        oldHit.replaceWith(tmp.firstElementChild);
+      }
+    } else if (oldHit) {
+      oldHit.remove();
+    }
+  }
+
+  // Meta row: only rebuild if non-timer fields changed
+  const metaEl = card.querySelector('.meta');
+  const metaKey = [s.workspace || '', s.model || '', s.prefixLabel || '', s.prefixEstimated ? '1' : '0', hasSchedule(s) ? '1' : '0', s.heartbeats || 0, s.stopReason || ''].join('|');
+  if (metaEl && metaEl.dataset.metaKey !== metaKey) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = metaLine(s);
+    const freshMeta = tmp.firstElementChild;
+    freshMeta.dataset.metaKey = metaKey;
+    metaEl.replaceWith(freshMeta);
+  }
+
+  // ETA line is merged into .budget .row above.
+
+  return true;
+}
+
+function patchSessionInPlace(el, sess) {
+  const mainCard = el.querySelector(':scope > .card');
+  if (!patchCardInPlace(mainCard, sess)) return false;
+  const kids = sess.children || [];
+  for (const c of kids) {
+    const childEl = el.querySelector(':scope > .children > .child[data-sid="' + c.id + '"] > .card');
+    if (!patchCardInPlace(childEl, c)) return false;
+  }
+  return true;
+}
+
+function updateList(d) {
+  const list = $('list');
+  if (list.dataset.paused !== String(d.paused)) {
+    list.replaceChildren();
+    list.dataset.paused = String(d.paused);
+  }
+  const sessions = activeSessions(d);
+  if (!sessions.length) {
+    const empty = '<div class="empty">' + (parkedGroups(d).length ? '当前没有正在保温的会话。' : '还没有经过代理的对话。') + '</div>';
+    if (list.dataset.mode !== 'empty' || list.dataset.html !== empty) { list.innerHTML = empty; list.dataset.mode = 'empty'; list.dataset.html = empty; }
+    renderEvents(d.recentEvents || []);
+    return;
+  }
+  list.dataset.mode = 'list';
+  list.querySelectorAll(':scope > .skeleton').forEach(el => el.remove());
+  const existing = new Map();
+  list.querySelectorAll(':scope > .session').forEach(el => existing.set(el.dataset.sid, el));
+  const keep = new Set();
+  let cursor = list.firstElementChild;
+  for (const sess of sessions) {
+    keep.add(sess.id);
+    const html = sessionHtml(sess);
+    let el = existing.get(sess.id);
+    if (!el) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      el = tmp.firstElementChild;
+    } else {
+      const childIds = (sess.children || []).map(c => c.id).join(',');
+      if (el.dataset.childIds === childIds && patchSessionInPlace(el, sess)) {
+        // Updated in place without detaching bars, switches, spinners, or sparklines.
+      } else {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        const fresh = tmp.firstElementChild;
+        const oldSparks = new Map();
+        el.querySelectorAll('.spark[data-spark]').forEach(sp => oldSparks.set(sp.dataset.spark, sp));
+        fresh.querySelectorAll('.spark[data-spark]').forEach(sp => {
+          const keepSpark = oldSparks.get(sp.dataset.spark);
+          if (keepSpark) sp.replaceWith(keepSpark);
+        });
+        el.replaceChildren(...fresh.childNodes);
+        el.dataset.childIds = childIds;
+      }
+    }
+    if (el.dataset.childIds === undefined) el.dataset.childIds = (sess.children || []).map(c => c.id).join(',');
+    if (el !== cursor) list.insertBefore(el, cursor);
+    cursor = el.nextElementSibling;
+  }
+  for (const [sid, el] of existing) if (!keep.has(sid)) el.remove();
+  list.querySelectorAll(':scope > .empty').forEach(e => e.remove());
+  renderEvents(d.recentEvents || []);
+}
+
+const EVENT_PREVIEW = 6;
+const EVENT_LIMIT = 15;
+const EVENT_ACTION_GAP_MS = 10000;
+let eventsExpanded = false;
+let poolSkippedOpen = false;
+let poolColdOpen = false;
+
+function sessionTitleMap() {
+  const map = new Map();
+  for (const s of (latest && latest.sessions) || []) {
+    map.set(s.id, s.title);
+    for (const c of s.children || []) map.set(c.id, c.title);
+  }
+  return map;
+}
+
+function briefMsg(msg, title, maxLen) {
+  const raw = String(msg || '').trim();
+  let s = raw;
+  if (title && s.includes(title)) s = s.replace(title, '');
+  // Drop the empty quote or bracket pair the title removal can leave behind.
+  s = s.replace(/[「『（(【[]\s*[」』）)】\]]/g, '').replace(/^[\s·:：,，\-—]+|[\s·:：,，\-—]+$/g, '');
+  if (!s) s = raw;
+  return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+}
+
+function expandedHbKeys() {
+  try { return new Set(JSON.parse($('events').dataset.expandedHb || '[]')); } catch (e) { return new Set(); }
+}
+
+function eventAction(e) {
+  if (e.kind && e.kind !== 'state') return null;
+  // Only the manual controls use these messages. Automatic stops and
+  // promotions also use stopped/enabled and must remain separate.
+  if (e.sessionId === null) {
+    if (e.type === 'paused' && e.message === '保温已停止，当前和新对话均不发送心跳，直到手动恢复') return 'pause';
+    if (e.type === 'resumed' && e.message === '已恢复保温，仅为符合条件且缓存未过期的会话安排心跳') return 'pause';
+    return null;
+  }
+  if (!e.sessionId) return null;
+  if (e.type === 'extended') return 'extend';
+  if (!e.title) return null;
+  const suffix = '「' + e.title + '」的保温';
+  if (e.type === 'stopped' && e.message === '已手动结束' + suffix) return 'stop';
+  if (e.type === 'enabled' && e.message === '已恢复' + suffix) return 'stop';
+  if (e.type === 'stopped' && e.message === '已关闭' + suffix) return 'toggle';
+  if (e.type === 'enabled' && e.message === '已开启' + suffix) return 'toggle';
+  return null;
+}
+
+function buildEventItems(events) {
+  const titles = sessionTitleMap();
+  const groups = new Map();
+  const merged = [];
+  // Keep the server's order for ties and leave the polling snapshot intact.
+  const time = e => e.at ?? e.ts ?? 0;
+  const ordered = [...(events || [])].sort((a, b) => time(b) - time(a));
+  let previous = null;
+  for (const e of ordered) {
+    const at = time(e);
+    if (e.kind === 'heartbeat') {
+      previous = null;
+      const key = String(e.sessionId ?? '');
+      let g = groups.get(key);
+      if (!g) {
+        g = { key, sessionId: e.sessionId, at, title: e.title || titles.get(e.sessionId) || '会话', items: [], count: 0 };
+        groups.set(key, g);
+        merged.push({ type: 'hb', at, group: g });
+      }
+      g.items.push(e);
+      g.count += e.count || 1;
+      continue;
+    }
+    const action = eventAction(e);
+    const gap = previous ? previous.event.firstTs - at : Infinity;
+    if (action && previous && previous.action === action && previous.event.sessionId === e.sessionId &&
+        Number.isFinite(e.at ?? e.ts) && gap >= 0 && gap <= EVENT_ACTION_GAP_MS) {
+      previous.event.count += e.count || 1;
+      previous.event.firstTs = e.firstTs ?? at;
+      continue;
+    }
+    previous = { type: e.kind || 'state', at, action, event: { ...e, firstTs: e.firstTs ?? e.at ?? e.ts, count: e.count || 1 } };
+    merged.push(previous);
+  }
+  return merged.slice(0, EVENT_LIMIT);
+}
+
+function renderEvents(events) {
+  const section = $('eventsSection');
+  const all = buildEventItems(events);
+  section.hidden = all.length === 0;
+  const shown = eventsExpanded ? all : all.slice(0, EVENT_PREVIEW);
+  const openSet = expandedHbKeys();
+  const html = shown.map(item => {
+    if (item.type !== 'hb') {
+      const cls = item.type === 'alert' ? ' ev-alert' : '';
+      const count = item.event.count;
+      const suffix = count > 1 ? (item.action ? ' · 操作 ' : ' · ') + count + ' 次' : '';
+      return '<li class="ev-single' + cls + '"><time>' + hms(item.at) + '</time><span>' + esc(item.event.message) + esc(suffix) + '</span></li>';
+    }
+    const g = item.group;
+    const enc = encodeURIComponent(g.key);
+    const open = openSet.has(enc);
+    const summary = briefMsg(g.items[0] && g.items[0].message, g.title, 48);
+    const subs = g.items.slice(0, 15).map(e => {
+      const m = briefMsg(e.message, g.title, 80);
+      return '<div class="ev-sub"><time>' + hms(e.at || e.ts) + '</time>' + esc(m || '保温心跳') + (e.count > 1 ? ' · ' + e.count + ' 次' : '') + '</div>';
+    }).join('');
+    return '<li class="ev-hb' + (open ? ' open' : '') + '"><button type="button" class="ev-line" data-hb-toggle="' + esc(enc) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<time>' + hms(g.at) + '</time><span class="ev-title">' + esc(g.title) + '</span><span class="ev-kind">心跳</span><span class="count">' + g.count + ' 次</span>' +
+      (summary ? '<span class="ev-msg">' + esc(summary) + '</span>' : '') + '<span class="ev-chev">' + ICON.chev + '</span></button>' +
+      '<div class="ev-subs">' + subs + '</div></li>';
+  }).join('');
+  if ($('events').dataset.html !== html) {
+    $('events').innerHTML = html;
+    $('events').dataset.html = html;
+  }
+  const more = $('eventsMore');
+  more.hidden = all.length <= EVENT_PREVIEW;
+  more.textContent = eventsExpanded ? '收起事件' : '显示更多事件';
+}
+
+let statusGeneration = 0;
+async function refresh() {
+  if (saving) return;
+  const generation = ++statusGeneration;
+  try {
+    const status = await api('/api/status');
+    if (generation === statusGeneration) render(status);
+  } catch { $('quotaText').textContent = '控制台连接中断'; }
+}
+
+$('diagnosticsBtn').onclick = () => {
+  $('diagnosticsResult').textContent = '';
+  $('diagnostics').showModal();
+};
+$('diagnosticsClose').onclick = () => $('diagnostics').close();
+$('diagnosticsSave').onclick = async () => {
+  const button = $('diagnosticsSave');
+  const result = $('diagnosticsResult');
+  button.disabled = true;
+  result.textContent = '正在生成…';
+  try {
+    const response = await fetch('/api/diagnostics', {
+      method:'POST', mode:'same-origin', redirect:'error', cache:'no-store',
+      headers:{ 'X-Kimi-Diagnostics':'export' },
+    });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (data?.schema !== 'kimi-keepwarm.diagnostics.v1') throw new Error();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:'application/json' }));
+    link.download = 'kimi-keepwarm-diagnostics.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    result.textContent = '已请求下载，共 ' + data.timeline.length + ' 条事件、' + data.sessions.length + ' 个会话。';
+  } catch {
+    result.textContent = '导出失败。请确认本机代理已更新并启动，再刷新页面。';
+  } finally { button.disabled = false; }
+};
+
+function reportSaveFailure(action, single = false) {
+  const subject = single ? '该会话' : '全局';
+  if (action === 'resume') {
+    alert('恢复失败，' + subject + '保温仍处于停止状态。请检查本地存储，待保存正常后手动恢复。');
+  } else if (action === 'stop') {
+    alert(subject + '保温已停止，但保存失败。重启后可能失效，请确认保存成功后再退出代理。');
+  } else {
+    alert('本地状态保存失败，请核对当前设置。');
+  }
+}
+$('abortCancel').onclick = closeAbortModal;
+$('abortModal').onclick = ev => { if (ev.target === $('abortModal')) closeAbortModal(); };
+$('abortConfirm').onclick = async () => {
+  const btn = $('abortConfirm');
+  if (saving || !!latest?.paused !== restoring) return;
+  btn.disabled = saving = true;
+  statusGeneration++;
+  updateAbortButton();
+  try {
+    const r = await api(restoring ? '/api/undo' : '/api/abort', {});
+    if (r?.error === 'state_write_failed' && r.paused === true && r.sessions) {
+      const action = restoring ? 'resume' : 'stop';
+      render(r);
+      closeAbortModal();
+      reportSaveFailure(action);
+      return;
+    }
+    if (!r?.sessions || r.ok === false || r.paused !== !restoring) throw new Error();
+    render(r);
+    closeAbortModal();
+  } catch {
+    closeAbortModal();
+    alert('未能确认保温状态，请检查代理连接。');
+  } finally {
+    btn.disabled = saving = false;
+    updateAbortButton();
+    refresh();
+  }
+};
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && abortModalOpen) closeAbortModal(); });
+
+document.addEventListener('click', async ev => {
+  const hbBtn = ev.target.closest('[data-hb-toggle]');
+  if (hbBtn) {
+    const key = hbBtn.dataset.hbToggle;
+    const openSet = expandedHbKeys();
+    const open = !openSet.has(key);
+    if (open) openSet.add(key); else openSet.delete(key);
+    $('events').dataset.expandedHb = JSON.stringify([...openSet]);
+    const li = hbBtn.closest('li');
+    if (li) li.classList.toggle('open', open);
+    hbBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return;
+  }
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.id === 'eventsMore') { eventsExpanded = !eventsExpanded; renderEvents((latest && latest.recentEvents) || []); return; }
+  if (b.id === 'pauseBtn') {
+    if (latest && !saving) openAbortModal();
+    return;
+  }
+  if (b.id === 'poolSkippedToggle') {
+    const pool = $('poolSkipped');
+    pool.classList.toggle('open');
+    poolSkippedOpen = pool.classList.contains('open');
+    return;
+  }
+  if (b.id === 'poolColdToggle') {
+    const pool = $('poolCold');
+    pool.classList.toggle('open');
+    poolColdOpen = pool.classList.contains('open');
+    return;
+  }
+  const act = b.dataset.act;
+  if (!act) return;
+  const id = b.dataset.id;
+  if (id === '__preview_7h5') {
+    if (act === 'extend') previewState.extended = !previewState.extended;
+    else if (act === 'stop' || act === 'remove') previewState.dismissed = true;
+    if (latest) render({ ...latest, sessions: (latest.sessions || []).filter(x => x.id !== '__preview_7h5') });
+    return;
+  }
+  const s = timerSessions.get(id);
+  if (act === 'remove') {
+    await api('/api/sessions/' + id, undefined, 'DELETE');
+    refresh();
+    return;
+  }
+  const body = act === 'extend' ? { extended: !(s && s.manualExtended) }
+    : act === 'toggle' ? { enabled: !(s && s.warmEnabled) } : {};
+  const r = await api('/api/sessions/' + id + '/' + act, body);
+  if (r && r.sessions) render(r); else refresh();
+  if (r?.error === 'state_write_failed') reportSaveFailure(act, true);
+});
+
+const THEME_STORAGE_KEY = 'kimi-keepwarm:accent';
+const DEFAULT_ACCENT = '#00A1FF';
+const ACCENT_PRESETS = [
+  { name:'Kimi 蓝', color:'#00A1FF', strong:'#007CFF', soft:'#A0DAF7', ink:'#FFFFFF' },
+  { name:'深海蓝', color:'#007CFF', ink:'#FFFFFF' },
+  { name:'晴空蓝', color:'#A0DAF7', ink:'#121212' },
+  { name:'霓虹青', color:'#00F6FF', ink:'#121212' },
+  { name:'淡紫', color:'#DFC8F5', ink:'#121212' },
+  { name:'柔粉', color:'#FFD1D4', ink:'#121212' },
+  { name:'嫩绿', color:'#B3F4A8', ink:'#121212' },
+  { name:'鹅黄', color:'#F4F9A7', ink:'#121212' },
+];
+
+function findAccentPreset(value) {
+  const hex = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return ACCENT_PRESETS.find(p => p.color === hex) || ACCENT_PRESETS[0];
+}
+
+function readStoredAccent() {
+  try { return findAccentPreset(localStorage.getItem(THEME_STORAGE_KEY)).color; }
+  catch (e) { return DEFAULT_ACCENT; }
+}
+
+function applyAccentTheme(value, persist) {
+  const preset = findAccentPreset(value);
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--accent', preset.color);
+  rootStyle.setProperty('--accent-strong', preset.strong || preset.color);
+  rootStyle.setProperty('--accent-soft', preset.soft || preset.color);
+  rootStyle.setProperty('--accent-ink', preset.ink);
+  rootStyle.setProperty('--hit', preset.color);
+  rootStyle.setProperty('--exec', preset.color);
+  for (const btn of $('themeOptions').querySelectorAll('.theme-option')) {
+    const selected = btn.dataset.color === preset.color;
+    btn.classList.toggle('selected', selected);
+    btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    btn.querySelector('.theme-swatch').textContent = selected ? '✓' : '';
+  }
+  if (persist !== false) {
+    try { localStorage.setItem(THEME_STORAGE_KEY, preset.color); } catch (e) {}
+  }
+  return preset.color;
+}
+
+function setThemePanelOpen(open) {
+  $('themePanel').hidden = !open;
+  $('themeBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+(function initAccentTheme() {
+  $('themeOptions').innerHTML = ACCENT_PRESETS.map(p =>
+    '<button type="button" class="theme-option" data-color="' + p.color + '" aria-pressed="false" aria-label="' + p.name + ' ' + p.color + '">' +
+      '<span class="theme-swatch" style="background:' + p.color + ';color:' + p.ink + '" aria-hidden="true"></span><span>' + p.name + '</span>' +
+    '</button>'
+  ).join('');
+  $('themeOptions').addEventListener('click', ev => {
+    const btn = ev.target.closest('.theme-option');
+    if (!btn) return;
+    applyAccentTheme(btn.dataset.color, true);
+    setThemePanelOpen(false);
+  });
+  $('themeBtn').onclick = () => setThemePanelOpen($('themePanel').hidden);
+  document.addEventListener('click', ev => {
+    if (!$('themePanel').hidden && !$('themePicker').contains(ev.target)) setThemePanelOpen(false);
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !$('themePanel').hidden) {
+      setThemePanelOpen(false);
+      $('themeBtn').focus();
+    }
+  });
+  applyAccentTheme(readStoredAccent(), false);
+})();
+
+refresh();
+setInterval(refresh, 3000);
+setInterval(tickTimers, 1000);
+</script>
+</body>
+</html>
