@@ -8,7 +8,7 @@
 
 *More Cache, Less Cash.*
 
-[![版本 0.2.0-rc.2](https://img.shields.io/badge/version-0.2.0--rc.2-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
+[![版本 0.2.0-rc.3](https://img.shields.io/badge/version-0.2.0--rc.3-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
 [![平台 Windows x64](https://img.shields.io/badge/platform-Windows%20x64-2EA043)](#快速开始)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-4B5563)](#源码运行)
 [![运行时零第三方依赖](https://img.shields.io/badge/runtime%20dependencies-0-4B5563)](#开发与文档导航)
@@ -16,7 +16,7 @@
 
 **定时保温前缀缓存 · 守护 5 小时与月度额度 · 本机历史预测与收益账本 · 可选桌面组件**
 
-[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.2/kimi-warmside-0.2.0-rc.2-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
+[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.3/kimi-warmside-0.2.0-rc.3-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 「月之暖面」想做的，是在灶上留一小簇火。它是一个运行在本机、零第三方依赖的 Node.js 代理：把符合条件的会话按间隔轻轻回温一次，让前缀在你回来时仍有余温；同时把心跳花掉的额度、该停手的时机和账户的口粮线摆在明面上。暖面温热即可，火候过了反而费柴——短对话和不再继续的任务不必硬撑，低命中也有明确的停手线。
 
-当前版本：Windows x64 候选版 `0.2.0-rc.2` · 随包可选小鲸鱼 Kimi 专版 `1.2.30` · npm 包名 `kimi-warmside`。
+当前版本：Windows x64 候选版 `0.2.0-rc.3` · 随包可选小鲸鱼 Kimi 专版 `1.2.31` · npm 包名 `kimi-warmside`。
 
 ![月之暖面控制台：顶部显示 5 小时额度与熔断线，中部为会话保温卡片、缓存命中率曲线和持续续期开关，下方为最近心跳事件](docs/assets/console-preview.png)
 
@@ -41,7 +41,7 @@
 
 ## 快速开始
 
-1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.2-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.2/kimi-warmside-0.2.0-rc.2-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
+1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.3-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.3/kimi-warmside-0.2.0-rc.3-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
 2. **点起炉火。** 双击根目录的 `托盘启动保温代理.vbs`。包内已附 Node.js，运行代理无需安装依赖或管理员权限，正常启动也不会弹出命令行窗口。左键单击任务栏红色火焰托盘图标打开控制台，默认地址为 <http://127.0.0.1:18999/>；右键可选「重启代理」「桌面补丁」「登录 Windows 时启动」与「退出」。关闭浏览器页面不会停止后台代理。
 3. **接入 Kimi Code。** 在控制台点击「接入 Kimi Code」一键写入配置，或按[在 Kimi Code 里接入](#在-kimi-code-里接入)手动添加自定义供应商。
 4. **确认回温正常。** 发起一次对话后回到控制台，会话卡片会显示模型、前缀规模、保温状态与下次心跳倒计时。
@@ -196,14 +196,14 @@ python -B tests/test_portable.py
 
 ## 额度守护与节省估算
 
-保温省的是重算输入，额度保护守的是账户边界。小鲸鱼 Kimi 专版把额度画在气泡里，点角色就能看见：
+点击小鲸鱼角色即可查看额度气泡。小鲸鱼的月度气泡默认只显示月总剩余比例和重置时间。要查看 Code 用量，请打开模型列表或设置，查看「其中 Code 已用」。缺少月总读数时，气泡会提示「月总额度暂缺」。数据不足时，不会用 Code 用量推算另一份余额。
 
 <p align="center">
-  <img src="docs/assets/quota-5h-whale.png" width="300" alt="小鲸鱼挂件 5 小时额度视图：白色气泡显示 Kimi 5 小时额度剩余 55%、2h8m 后重置，下方为完整小鲸鱼角色">
-  <img src="docs/assets/quota-month-whale.png" width="300" alt="小鲸鱼挂件月度额度视图：白色气泡显示月总剩余 24.7%、月 Coding 剩余 47.4%、23d5h 后重置，下方为完整小鲸鱼角色">
+  <img src="docs/assets/quota-5h-whale.png" width="300" alt="小鲸鱼挂件 5 小时额度视图：白色气泡显示 Kimi 5 小时额度剩余 55%、2h8m 后重置，下方为小鲸鱼角色">
+  <img src="docs/assets/quota-month-whale.png" width="300" alt="小鲸鱼挂件月度额度视图：白色气泡显示「Kimi 月度额度」「剩余 24.7%」「23d5h 后重置」，下方为小鲸鱼角色">
 </p>
 
-*两张图分别展示小鲸鱼 Kimi 专版的 5 小时与月度额度形态（含完整气泡与角色，读数为不同示例时刻的界面展示）。5 小时与月度是同一批用量的两种计量方式，百分比不能相加。*
+*两张图分别展示小鲸鱼 Kimi 专版的 5 小时与月度额度形态。月度图使用 1.2.31 桌面脚本在隔离浏览器中渲染，图中读数均为模拟示例。5 小时与月度是同一批用量的两种计量方式，百分比不能相加。*
 
 - **主对话 5 小时熔断线（默认 90%）**：使用默认官方地址时，代理启动后即可查询额度，无需先聊天或已有历史状态。5 小时额度读数达到 `quotaCutoffPercent`（90%）时，在本地拦截可识别的模型请求（包括新对话和续聊），返回 `HTTP 429`（`rate_limit_error`），客户端可能显示「继续」按钮，可在保护解除后手动重试。手动停止保温后这项保护仍然生效。
 - **心跳暂停线（默认 97%）**：5 小时读数达到 `quotaHardStopPercent`（97%）时心跳暂停；5 小时在 90% 至 97% 之间且未触发其他暂停条件时，已开启的保温可以继续。月总额度或月 Coding 额度达到 **97% 或已用尽**、缺少 5 小时读数（`missing_5h`）、或检测到加油包、top-up、addon、overage、extra、credit 等额外付费额度**已使用或超额标记为真**时，心跳同样暂停。仅有余额而未使用不触发该暂停。控制台徽章与最近事件会显示中文原因 `hardStopReason` 和 `hardStopKind`（`5h`、`month_total`、`month_code`、`extra`、`missing_5h`）。
@@ -270,7 +270,7 @@ python -B tests/test_portable.py
 
 ### 底部指标行与小鲸鱼 Kimi 专版
 
-**底部指标行**在 Kimi Code 桌面端输入框下方常驻显示 `TTFT · 流式速度 · 上下文占用 · 缓存命中率`（实现对齐 MoonshotAI/kimi-code#7141）：让你一眼看到这一轮的响应快慢、真实生成速度与上下文余量；速度只按模型真实生成时间计算，长工具执行不会把速度拉低。指标行在欢迎页/空对话自动隐藏，各会话独立；右侧齿轮可开关整行或单独勾选 4 项，悬停可查看 token、缓存读写与窗口上限等完整明细，颜色按阈值提醒（命中 `< 55%` 红 / `< 85%` 橙，TTFT `> 10s` 红 / `> 5s` 橙，速度 `< 15` 红 / `< 50` 橙，上下文剩余偏紧时按 70K/15% 或 85K/20% 红橙提醒）。
+**底部指标行**在 Kimi Code 桌面端输入框下方常驻显示 `TTFT · 流式速度 · 上下文占用 · 缓存命中率`（实现对齐 MoonshotAI/kimi-code#7141）：让你一眼看到这一轮的响应快慢、真实生成速度与上下文余量；速度只按模型真实生成时间计算，长工具执行不会把速度拉低。指标行在欢迎页/空对话自动隐藏，各会话独立；右侧设置按钮可开关整行或单独勾选 4 项，悬停可查看 token、缓存读写与窗口上限等完整明细，颜色按阈值提醒（命中 `< 55%` 红 / `< 85%` 橙，TTFT `> 10s` 红 / `> 5s` 橙，速度 `< 15` 红 / `< 50` 橙，上下文剩余偏紧时按 70K/15% 或 85K/20% 红橙提醒）。
 
 **小鲸鱼 Kimi 专版**是基于 [MeteorNOX/DeepSeek-Balance-Whale-Widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 改编的桌面挂件，以桌宠角色和气泡提示展示 5 小时与月度额度（上文的完整小鲸鱼图即来自该组件形态）。它保留可切换的角色皮肤、气泡动图和音效，可读取本机保温代理额度或官方额度接口；向代理读取额度时无需发送密钥。
 
@@ -290,7 +290,8 @@ scripts\install-kimi-desktop-patches.cmd --status
 <details>
 <summary>查看指标计算口径、命令行卸载与非默认路径</summary>
 
-- **输出速度口径**：分母只累计 `reasoning`、`assistant_message` 与 `tool_call` 参数流从首个 delta 到 item 结束的合并生成区间（重叠只算一次），排除 TTFT、工具执行与等待、超过 3 秒的单次 item 静默；分子只统计生成类 item 的 delta 文本，排除 `tool_call` 的 `field: 'output'`（工具 stdout/stderr）和 `tool_result` 文本。流式阶段优先用 `debug.timing.stream_ms`，分母不足 600ms 不显示估算值且首个 delta 不进分子；拿到 `step.usage.output` 后精确结算，整轮按 `turn.usage.output ÷ 各步生成时长之和` 汇总并去掉 `~`。
+- **输出速度口径**：分母只累计 `reasoning`、`assistant_message` 与 `tool_call` 参数流从首个 delta 到 item 结束的合并生成区间（重叠只算一次），排除 TTFT、工具执行与等待、超过 3 秒的单次 item 静默；分子只统计生成类 item 的 delta 文本，排除 `tool_call` 的 `field: 'output'`（工具 stdout/stderr）和 `tool_result` 文本。流式阶段优先用 `debug.timing.stream_ms`，分母不足 600ms 不显示估算值且首个 delta 不进分子；有可靠生成时长且拿到 `step.usage.output` 后结算，整轮按 `turn.usage.output ÷ 各步生成时长之和` 汇总并去掉 `~`。
+- **单次收到全部输出时**，若服务端未提供生成时长，速度显示为 `— tok/s`。后续收到有效计时后再更新速度。
 - **TTFT 与上下文**：TTFT 优先取 `debug.timing.first_token_ms`，缺失时按步骤起点到首个文本帧计算；下一步流式中尚未收到 `usage` 前保留上一次实测 TTFT/TPS。上下文优先取 `context` 帧，缺失回退到最近一次输入 token 之和。
 - **缓存命中率**：优先用桌面端帧里的 `usage` 计算；补丁启动时及之后每 10 秒读取 `http://127.0.0.1:18999/api/cache-rate` 的 `mainCacheHitRate` 作备用（固定端口，不可达时静默跳过）。显示偏好保存在 `localStorage['kimi-keepwarm.metrics']`。
 - **小鲸鱼额度来源**：检查本机 `/api/v1/healthz` 后按来源设置和可用凭据查询 `/api/v1/oauth/usage`、Kimi 官方 `/coding/v1/usages` 或保温代理 `/api/quota`。Kimi 角色皮肤由维护者使用 AI 生成，素材来源见 [ASSETS.md](ASSETS.md)。
@@ -441,7 +442,7 @@ scripts\install-kimi-desktop-patches.cmd --status
 
 - **不保障可用性**：本软件及相关补丁、脚本按「现状」提供，**不保证**持续可用性、稳定性、无缺陷、适销性、特定用途适用性或不侵权；本项目能够运行**只能证明**在特定环境与时刻通过了基本校验，**不足以说明**在你的设备上一定稳定可用，作者亦无义务提供持续维护或技术支持。
 - **不保障版本更新后继续生效及失效兜底**：当 Kimi Code（桌面端/CLI）、服务端 API、缓存或计费策略，以及本工具自身发生版本更新时，既有转发、保温、额度解析、预测或桌面补丁逻辑均可能部分或全部失效，过去正常**不能推出**更新后仍会生效，也**尚不能**预知未来上游改动的影响。请用户在版本更新及日常使用中自行核查运行状态与官方实际用量，**不能仅靠**本工具界面判断真实状态；当逻辑不可用或失效时，**不能保证**系统能够稳定触发自动阻断、熔断、停止或异常提醒，**无法说明**失效瞬间是否已发生多余请求，由此可能导致的无效请求、额外额度消耗或费用损失，作者均不承担责任。
-- **README 展示内容不构成效果保证**：本 README 及相关文档中的功能说明、截图、实测案例与节省估算，**更准确地说**仅是基于撰写时对应版本（Kimi Code Desktop v1.8.0 / v1.8.1、月之暖面 Keep Mi Warm v0.2.0-rc.2、whale-quota v1.2.30）所作的功能介绍与宣传展示，**不构成**对实际效果、缓存命中率提升或额度/费用节约的任何承诺或保证；单次实测结果**不能直接**推广到所有账户、模型与上下文，**不能只看**展示数据就认定必然省费，也**不能把**文档描述当作性能或收益担保。
+- **README 展示内容不构成效果保证**：本 README 及相关文档中的功能说明、截图、实测案例与节省估算，**更准确地说**仅是基于撰写时对应版本（Kimi Code Desktop v1.8.0 / v1.8.1、月之暖面 Keep Mi Warm v0.2.0-rc.3、whale-quota v1.2.31）所作的功能介绍与宣传展示，**不构成**对实际效果、缓存命中率提升或额度/费用节约的任何承诺或保证；单次实测结果**不能直接**推广到所有账户、模型与上下文，**不能只看**展示数据就认定必然省费，也**不能把**文档描述当作性能或收益担保。
 - **责任边界**：在适用法律允许的最大范围内，作者不对因使用或无法使用本软件而产生的任何直接或间接损失承担责任，包括额度或费用损失、数据损失、业务中断、客户端异常和账号限制。请自行评估并承担使用风险。
 
 ### 7. 其他条款与兜底声明

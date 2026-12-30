@@ -134,6 +134,8 @@
         stepStartedAt: null,
         stepEndedAt: null,
         stepSettled: false,
+        generationDeltas: 0,
+        speedUnavailable: false,
         turnSteps: [],
         items: {},
         firstTokenAt: null,
@@ -242,6 +244,7 @@
     }
 
     function currentSpeed() {
+      if (state.speedUnavailable) return null;
       return state.speed !== null ? state.speed : lastMeasuredSpeed;
     }
 
@@ -277,9 +280,9 @@
     // Settle the speed of the step that just ended. usage.output is paired with
     // the server decode window when it exists, otherwise with the merged
     // generation spans of that same step.
-    function settleStepSpeed(at) {
+    function settleStepSpeed(denom) {
       var tokens = state.outputTokens;
-      var denom = state.streamMs !== null && state.streamMs > 0 ? state.streamMs : mergedGenerationMs(at);
+      state.speedUnavailable = denom === null;
       if (tokens !== null && tokens > 0 && denom > 0) {
         state.speed = tokens / (denom / 1000);
         state.speedEstimated = false;
@@ -289,17 +292,26 @@
     }
 
     function finalizeStep(at) {
-      settleStepSpeed(at);
-      if (state.stepSettled) return;
+      // One buffered packet only measures the delay until item closure.
+      var genMs = state.streamMs !== null ? state.streamMs :
+        (state.generationDeltas === 1 ? null : mergedGenerationMs(at));
+      settleStepSpeed(genMs);
+      if (state.stepSettled) {
+        var last = state.turnSteps[state.turnSteps.length - 1];
+        if (last.genMs === null && genMs > 0) last.genMs = genMs;
+        return;
+      }
       state.stepSettled = true;
-      var genMs = state.streamMs !== null && state.streamMs > 0 ? state.streamMs : mergedGenerationMs(at);
       var tokens = state.outputTokens !== null ? state.outputTokens : (state.estTokens > 0 ? state.estTokens : null);
-      state.turnSteps.push({ genMs: genMs > 0 ? genMs : 0, tokens: tokens });
+      state.turnSteps.push({ genMs: genMs, tokens: tokens });
     }
 
     function turnGenerationMs() {
       var total = 0;
-      for (var i = 0; i < state.turnSteps.length; i += 1) total += state.turnSteps[i].genMs;
+      for (var i = 0; i < state.turnSteps.length; i += 1) {
+        if (state.turnSteps[i].genMs === null) return null;
+        total += state.turnSteps[i].genMs;
+      }
       return total;
     }
 
@@ -310,6 +322,7 @@
     function settleTurnSpeed() {
       if (state.outputTokens === null) return;
       var genMs = turnGenerationMs();
+      state.speedUnavailable = genMs === null;
       if (genMs <= 0) return;
       state.speed = state.outputTokens / (genMs / 1000);
       state.speedEstimated = false;
@@ -336,6 +349,8 @@
       state.stepStartedAt = startedAt;
       state.stepEndedAt = null;
       state.stepSettled = false;
+      state.generationDeltas = 0;
+      state.speedUnavailable = false;
       state.items = {};
       state.firstTokenAt = null;
       state.lastDeltaAt = null;
@@ -382,6 +397,7 @@
       }
 
       var added = estimateTokens(text);
+      if (text) state.generationDeltas += 1;
       markFirstToken(at, null);
       state.lastDeltaAt = at;
       state.estTokens += added;

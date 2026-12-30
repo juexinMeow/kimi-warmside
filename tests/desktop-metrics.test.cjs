@@ -518,6 +518,7 @@ class StubElement {
     const idx = this.parentNode.children.indexOf(this);
     return idx > 0 ? this.parentNode.children[idx - 1] : null;
   }
+  get firstElementChild() { return this.firstChild; }
   get firstChild() { return this.children[0] || null; }
   set textContent(v) { this._text = String(v); this.children = []; }
   get textContent() {
@@ -787,6 +788,37 @@ test('inline hook is single-line, idempotent and taps ws.send subscribe/unsubscr
   assert.equal(frames.length, 2);
 });
 
+test('metrics settings reuse the late-mounted sidebar SVG and align the popup to the button', t => {
+  const { ctrl, doc } = setupUi();
+  t.after(() => ctrl.destroy());
+  const gear = ctrl.row.children[1];
+  assert.equal(gear.textContent, '设置');
+  const query = doc.querySelector;
+  const source = { cloneNode: deep => {
+    assert.equal(deep, true);
+    return doc.createElement('svg');
+  } };
+  doc.querySelector = sel => sel === '.side-footer-settings svg' ? source : query(sel);
+  ctrl.mount();
+  const icon = gear.firstChild;
+  assert.equal(icon.tagName, 'SVG');
+  assert.equal(icon.attributes['aria-hidden'], 'true');
+  assert.equal(icon.attributes.focusable, 'false');
+  ctrl.mount();
+  assert.equal(gear.firstChild, icon);
+  const create = doc.createElement;
+  doc.createElement = tag => Object.assign(create(tag), { offsetWidth: 210, offsetHeight: 180 });
+  const click = () => gear.listeners.click.forEach(fn => fn({ stopPropagation() {} }));
+  click();
+  assert.equal(gear.attributes['aria-expanded'], 'true');
+  const pop = doc.querySelector('.kw-metrics-settings');
+  assert.equal(pop.style.left, '190px');
+  assert.equal(pop.style.top, '114px');
+  click();
+  assert.equal(gear.attributes['aria-expanded'], 'false');
+  assert.equal(pop.parentNode, null);
+});
+
 test('Chinese labels cover settings, gear, detail rows, inline segments and tooltip', t => {
   const { doc, ctrl, sandbox } = setupUi();
   t.after(() => ctrl.destroy());
@@ -819,6 +851,7 @@ test('Chinese labels cover settings, gear, detail rows, inline segments and tool
   enabledCb.listeners.change.forEach(fn => fn());
   assert.equal(gear.title, '指标栏设置');
 
+  gear.listeners.click.forEach(fn => fn({ stopPropagation() {} }));
   const ws = new sandbox.WebSocket('ws://local/api/v1/ws');
   ws.emit('message', JSON.stringify({ type: 'turn.updated', session_id: 'zh-session', step: { index: 0, started_at: 1000, ended_at: 6000, usage: { input_other: 20, output: 210, input_cache_read: 9980, input_cache_creation: 0 }, debug: { timing: { first_token_ms: 3500, stream_ms: 5000 } } } }));
   assert.match(ctrl.row.textContent, /首字耗时 3\.5s/);
