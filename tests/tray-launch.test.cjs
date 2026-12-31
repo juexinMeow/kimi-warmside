@@ -119,6 +119,31 @@ test('Windows tray starts hidden, renders offline test data and restarts via its
   Invoke-Event $notify OnMouseMove $move
   if (!$hoverTimer.Enabled) { throw 'hover rearmed' }
   $hoverTimer.Stop()
+  # Count launches without opening a browser, including a burst longer than the quiet interval.
+  $script:opens = 0
+  function Start-Process($url) {
+    if ($url -ne 'http://127.0.0.1:42371/') { throw 'console URL' }
+    $script:opens++
+  }
+  $left = [Windows.Forms.MouseEventArgs]::new('Left', 1, 0, 0, 0)
+  $double = [Windows.Forms.MouseEventArgs]::new('Left', 2, 0, 0, 0)
+  Invoke-Event $notify OnMouseClick $right
+  Invoke-Event $notify OnDoubleClick ([EventArgs]::Empty)
+  Invoke-Event $notify OnMouseDoubleClick ([Windows.Forms.MouseEventArgs]::new('Right', 2, 0, 0, 0))
+  if ($script:opens -ne 0) { throw 'right click opened console' }
+  Invoke-Event $notify OnMouseClick $left
+  if ($script:opens -ne 1) { throw 'first click must open immediately' }
+  Invoke-Event $notify OnMouseDoubleClick $double
+  $openItem.PerformClick()
+  Start-Sleep -Milliseconds 600
+  Invoke-Event $notify OnMouseClick $left
+  Start-Sleep -Milliseconds 600
+  Invoke-Event $notify OnMouseDoubleClick $double
+  if ($script:opens -ne 1) { throw 'burst opened multiple pages' }
+  Start-Sleep -Milliseconds ($script:ConsoleQuietMs + 50)
+  $openItem.PerformClick()
+  Invoke-Event $notify OnMouseClick $left
+  if ($script:opens -ne 2) { throw 'menu must reopen once after quiet interval' }
   $first = $script:Proc.Id
   $restartItem.PerformClick()
   if ($script:Proc.Id -eq $first -or $script:Proc.HasExited) { throw 'restart' }

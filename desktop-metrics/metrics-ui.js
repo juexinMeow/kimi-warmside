@@ -96,8 +96,8 @@
     var d = snap.details || {};
     var sourceText = snap.cacheHitSource === 'usage' ? '实测' : (snap.cacheHitSource === 'keepwarm' ? '保温代理' : '');
     return [
-      ['首字耗时', snap.ttftText, ttftLevel(snap.ttftMs)],
-      ['输出速度', snap.speedText + (snap.speed !== null && snap.speedEstimated ? '（估算）' : ''), speedLevel(snap.speed)],
+      ['首字耗时', snap.ttftText + (snap.historicalTiming && snap.ttftMs !== null ? '（上次）' : ''), ttftLevel(snap.ttftMs)],
+      ['输出速度', snap.speedText + (snap.historicalTiming && snap.speed !== null ? '（上次）' : '') + (snap.speed !== null && snap.speedEstimated ? '（估算）' : ''), speedLevel(snap.speed)],
       ['新输入 Token', fmtNum(d.inputTokens)],
       ['输出 Token', fmtNum(d.outputTokens)],
       ['缓存命中读', fmtNum(d.cacheRead)],
@@ -150,8 +150,8 @@
 
   function buildSegments(snap, cfg) {
     var items = [];
-    if (cfg.showTtft) items.push({ key: 'ttft', label: '首字耗时 ' + snap.ttftText, level: ttftLevel(snap.ttftMs) });
-    if (cfg.showSpeed) items.push({ key: 'speed', label: (snap.speed !== null && snap.speedEstimated ? '~' : '') + snap.speedText, level: speedLevel(snap.speed) });
+    if (cfg.showTtft) items.push({ key: 'ttft', label: (snap.historicalTiming && snap.ttftMs !== null ? '上次首字耗时 ' : '首字耗时 ') + snap.ttftText, level: ttftLevel(snap.ttftMs) });
+    if (cfg.showSpeed) items.push({ key: 'speed', label: (snap.historicalTiming && snap.speed !== null ? '上次 ' : '') + (snap.speed !== null && snap.speedEstimated ? '~' : '') + snap.speedText, level: speedLevel(snap.speed) });
     if (cfg.showContext) items.push({ key: 'context', label: '上下文 ' + snap.contextText, level: contextLevel(snap.contextTokens, snap.maxContextTokens, snap.contextPercent) });
     if (cfg.showCache) items.push({ key: 'cache', label: '缓存命中 ' + snap.cacheText, level: cacheLevel(snap.cacheHitRate) });
     return items;
@@ -418,7 +418,7 @@
       if (applyVisibility()) return;
       if (!cfg.enabled) return;
       var snap = currentTracker().snapshot();
-      row.title = '首字 ' + snap.ttftText + ' · ' + snap.speedText + ' · 上下文 ' + snap.contextText + ' · 缓存命中 ' + snap.cacheText;
+      row.title = (snap.historicalTiming ? '上次请求 · ' : '') + '首字 ' + snap.ttftText + ' · ' + snap.speedText + ' · 上下文 ' + snap.contextText + ' · 缓存命中 ' + snap.cacheText;
       while (contentSpan.firstChild) contentSpan.removeChild(contentSpan.firstChild);
       var items = buildSegments(snap, cfg);
       for (var i = 0; i < items.length; i += 1) {

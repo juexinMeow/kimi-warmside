@@ -1056,3 +1056,83 @@ test('UI applies red (danger) and orange (warn) thresholds across all four metri
     assert.ok(!cls.includes('kw-metrics-warn') && !cls.includes('kw-metrics-danger'), k + ' should be normal: ' + cls);
   }
 });
+
+test('history: only the last completed main request contributes measured timing', () => {
+  const tr = Core.createTracker();
+  const debug = { timing: { first_token_ms: 820, stream_ms: 3000 }, usage: { output: 180 } };
+  const item = { type: 'assistant_message', step_index: 2, debug };
+  const turn = { status: 'ended', turn_id: 't1', steps: [{ index: 2 }], usage: { output: 5000 },
+    items: [item, { type: 'tool_result', debug: { timing: { first_token_ms: 9999 } } }] };
+  const frame = { type: 'turns', agent_id: 'main', turns: [turn] };
+  tr.handleFrame({ type: 'context', context_tokens: 189200 });
+  const s = tr.handleFrame(frame);
+  assert.equal(s.ttftMs, 820);
+  assert.equal(s.speed, 60);
+  assert.equal(s.historicalTiming, true);
+  assert.equal(s.contextTokens, 189200);
+  assert.equal(tr.handleFrame({ ...frame, agent_id: 'agent-1', turns: [] }).speed, 60);
+  assert.equal(tr.handleFrame({ ...frame, before_ordinal: 10, turns: [] }).speed, 60);
+  const live = tr.handleFrame({ type: 'turn.started', turn: { turn_id: 't2', started_at: 10000 } });
+  assert.equal(live.historicalTiming, false);
+  assert.equal(live.ttftMs, null);
+  assert.equal(live.speed, null);
+  assert.equal(tr.handleFrame(frame).speed, null);
+});
+
+test('history: missing and ambiguous measurements never borrow turn totals or previous requests', () => {
+  const debug = { timing: { first_token_ms: 10, stream_ms: 1000 }, usage: { output: 50 } };
+  const previous = { status: 'completed', steps: [{ index: 0, debug }] };
+  for (const latest of [
+    { status: 'running', items: [{ type: 'assistant_message', debug }] },
+    { status: 'completed', items: [{ type: 'tool_result', debug }] },
+    { status: 'ended', steps: [{ index: 1 }], items: [{ type: 'reasoning', step_index: 0, debug }] },
+    { status: 'ended', usage: { output: 900 }, steps: [{ index: 1, debug: { timing: { stream_ms: 200 } } }] },
+    { status: 'ended', steps: [{ index: 1, debug: { timing: { first_token_ms: -1, stream_ms: 49 }, usage: { output: 500 } } }] },
+    { status: 'ended', started_at: 500, ended_at: 1500, usage: { output: 200 } },
+  ]) {
+    const s = Core.createTracker().handleFrame({ type: 'turns', turns: [previous, latest] });
+    assert.equal(s.ttftMs, null);
+    assert.equal(s.speed, null);
+  }
+});
+
+test('completed request timing can recover from the final frame without a delta clock', () => {
+  const debug = { timing: { first_token_ms: 450, stream_ms: 2000 }, usage: { output: 80 } };
+  const item = { type: 'assistant_message', step_index: 0, debug };
+  for (const frame of [
+    { type: 'turn.ended', turn: { items: [item] } },
+    { type: 'item.ended', item },
+    { type: 'turns', turns: [{ status: 'completed', steps: [{ index: 0, debug }] }] },
+  ]) {
+    const s = Core.createTracker().handleFrame(frame);
+    assert.equal(s.ttftMs, 450);
+    assert.equal(s.speed, 40);
+    assert.equal(s.historicalTiming, frame.type === 'turns');
+  }
+});
+
+test('UI labels restored request timing and drops it on a new live turn', t => {
+  const { ctrl, sandbox } = setupUi();
+  t.after(() => ctrl.destroy());
+  const ws = new sandbox.WebSocket('ws://local/api/v1/ws');
+  const debug = { timing: { first_token_ms: 800, stream_ms: 1000 }, usage: { output: 50 } };
+  ws.emit('message', JSON.stringify({ type: 'turns', session_id: 'a', turns: [{ status: 'ended', items: [{ type: 'reasoning', debug }] }] }));
+  assert.match(ctrl.row.textContent, /上次首字耗时 0\.8s/);
+  assert.match(ctrl.row.textContent, /上次 50\.0 tok\/s/);
+  ws.emit('message', JSON.stringify({ type: 'turn.started', session_id: 'a', turn: { turn_id: 'next' } }));
+  assert.doesNotMatch(ctrl.row.textContent, /上次|50\.0|0\.8s/);
+});
+
+test('late final frames cannot resurrect a previous turn after the next one starts', () => {
+  const tr = Core.createTracker();
+  const debug = { timing: { first_token_ms: 800, stream_ms: 1000 }, usage: { output: 50 } };
+  const item = { type: 'assistant_message', debug };
+  tr.handleFrame({ type: 'turn.started', turn: { turn_id: 'new' } });
+  tr.handleFrame({ type: 'item.ended', turn_id: 'old', item });
+  const s = tr.handleFrame({ type: 'turn.ended', turn: { turn_id: 'old', items: [item] } });
+  assert.equal(s.ttftMs, null);
+  assert.equal(s.speed, null);
+  const current = tr.handleFrame({ type: 'turn.updated', turn_id: 'new', step: { index: 0, ended_at: 4000, debug } });
+  assert.equal(current.ttftMs, 800);
+  assert.equal(current.speed, 50);
+});

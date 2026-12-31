@@ -356,10 +356,16 @@ function Start-Proxy {
   $script:StatusCache = $null
 }
 
+$script:ConsoleQuietMs = [Math]::Max(1000, [Windows.Forms.SystemInformation]::DoubleClickTime)
+$script:ConsoleClick = [Diagnostics.Stopwatch]::new()
 function Open-Console {
-  if ($script:Proc -and -not $script:Proc.HasExited) {
-    Start-Process "http://127.0.0.1:$Port/"
-  }
+  if (-not $script:Proc -or $script:Proc.HasExited) { return }
+  # Open immediately, then require a quiet interval after the last click.
+  $repeat = $script:ConsoleClick.IsRunning -and $script:ConsoleClick.ElapsedMilliseconds -le $script:ConsoleQuietMs
+  $script:ConsoleClick.Restart()
+  if ($repeat) { return }
+  Start-Process "http://127.0.0.1:$Port/"
+  $script:ConsoleClick.Restart()
 }
 
 function New-TrayIcon {
@@ -1060,7 +1066,7 @@ $menu.add_Closed({
   Suspend-TrayHover
 })
 
-$notify.add_MouseClick({
+$trayClick = {
   param($sender, $e)
   if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
     Hide-HoverCard
@@ -1068,10 +1074,10 @@ $notify.add_MouseClick({
   } elseif ($e.Button -eq [System.Windows.Forms.MouseButtons]::Right) {
     Hide-HoverCard
   }
-})
-
+}
+$notify.add_MouseClick($trayClick)
+$notify.add_MouseDoubleClick($trayClick)
 $openItem.add_Click({ Hide-HoverCard; Open-Console })
-$notify.add_DoubleClick({ Hide-HoverCard; Open-Console })
 
 $restartItem.add_Click({
   try {
