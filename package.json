@@ -1,6 +1,6 @@
 {
   "name": "kimi-warmside",
-  "version": "0.2.0-rc.3",
+  "version": "0.2.0-rc.4",
   "private": true,
   "description": "月之暖面 Keep Mi Warm · Kimi Code 缓存保温与额度助手",
   "main": "src/index.js",

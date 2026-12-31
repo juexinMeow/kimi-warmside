@@ -8,7 +8,7 @@
 
 *More Cache, Less Cash.*
 
-[![版本 0.2.0-rc.3](https://img.shields.io/badge/version-0.2.0--rc.3-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
+[![版本 0.2.0-rc.4](https://img.shields.io/badge/version-0.2.0--rc.4-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
 [![平台 Windows x64](https://img.shields.io/badge/platform-Windows%20x64-2EA043)](#快速开始)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-4B5563)](#源码运行)
 [![运行时零第三方依赖](https://img.shields.io/badge/runtime%20dependencies-0-4B5563)](#开发与文档导航)
@@ -16,7 +16,7 @@
 
 **定时保温前缀缓存 · 守护 5 小时与月度额度 · 本机历史预测与收益账本 · 可选桌面组件**
 
-[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.3/kimi-warmside-0.2.0-rc.3-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
+[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.4/kimi-warmside-0.2.0-rc.4-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 「月之暖面」想做的，是在灶上留一小簇火。它是一个运行在本机、零第三方依赖的 Node.js 代理：把符合条件的会话按间隔轻轻回温一次，让前缀在你回来时仍有余温；同时把心跳花掉的额度、该停手的时机和账户的口粮线摆在明面上。暖面温热即可，火候过了反而费柴——短对话和不再继续的任务不必硬撑，低命中也有明确的停手线。
 
-当前版本：Windows x64 候选版 `0.2.0-rc.3` · 随包可选小鲸鱼 Kimi 专版 `1.2.31` · npm 包名 `kimi-warmside`。
+当前版本：Windows x64 候选版 `0.2.0-rc.4` · 随包可选小鲸鱼 Kimi 专版 `1.2.35` · npm 包名 `kimi-warmside`。
 
 ![月之暖面控制台：顶部显示 5 小时额度与熔断线，中部为会话保温卡片、缓存命中率曲线和持续续期开关，下方为最近心跳事件](docs/assets/console-preview.png)
 
@@ -41,7 +41,7 @@
 
 ## 快速开始
 
-1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.3-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.3/kimi-warmside-0.2.0-rc.3-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
+1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.4-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.4/kimi-warmside-0.2.0-rc.4-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
 2. **点起炉火。** 双击根目录的 `托盘启动保温代理.vbs`。包内已附 Node.js，运行代理无需安装依赖或管理员权限，正常启动也不会弹出命令行窗口。左键单击任务栏红色火焰托盘图标打开控制台，默认地址为 <http://127.0.0.1:18999/>；右键可选「重启代理」「桌面补丁」「登录 Windows 时启动」与「退出」。关闭浏览器页面不会停止后台代理。
 3. **接入 Kimi Code。** 在控制台点击「接入 Kimi Code」一键写入配置，或按[在 Kimi Code 里接入](#在-kimi-code-里接入)手动添加自定义供应商。
 4. **确认回温正常。** 发起一次对话后回到控制台，会话卡片会显示模型、前缀规模、保温状态与下次心跳倒计时。
