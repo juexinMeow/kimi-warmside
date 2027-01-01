@@ -8,7 +8,7 @@
 
 *More Cache, Less Cash.*
 
-[![版本 0.2.0-rc.4](https://img.shields.io/badge/version-0.2.0--rc.4-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
+[![版本 0.2.0-rc.5](https://img.shields.io/badge/version-0.2.0--rc.5-00A1FF)](https://github.com/juexinMeow/kimi-warmside/releases)
 [![平台 Windows x64](https://img.shields.io/badge/platform-Windows%20x64-2EA043)](#快速开始)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-4B5563)](#源码运行)
 [![运行时零第三方依赖](https://img.shields.io/badge/runtime%20dependencies-0-4B5563)](#开发与文档导航)
@@ -16,7 +16,7 @@
 
 **定时保温前缀缓存 · 守护 5 小时与月度额度 · 本机历史预测与收益账本 · 可选桌面组件**
 
-[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.4/kimi-warmside-0.2.0-rc.4-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
+[下载 Windows x64 便携包](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.5/kimi-warmside-0.2.0-rc.5-win-x64.zip) · [快速开始](#快速开始) · [接入 Kimi Code](#在-kimi-code-里接入) · [核心能力](#核心能力) · [开发与文档导航](#开发与文档导航) · [桌面组件](#可选桌面组件) · [卸载与还原](#升级卸载与配置参考) · [免责声明](#免责声明)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 「月之暖面」想做的，是在灶上留一小簇火。它是一个运行在本机、零第三方依赖的 Node.js 代理：把符合条件的会话按间隔轻轻回温一次，让前缀在你回来时仍有余温；同时把心跳花掉的额度、该停手的时机和账户的口粮线摆在明面上。暖面温热即可，火候过了反而费柴——短对话和不再继续的任务不必硬撑，低命中也有明确的停手线。
 
-当前版本：Windows x64 候选版 `0.2.0-rc.4` · 随包可选小鲸鱼 Kimi 专版 `1.2.35` · npm 包名 `kimi-warmside`。
+当前版本：Windows x64 候选版 `0.2.0-rc.5` · 随包可选小鲸鱼 Kimi 专版 `1.2.36` · npm 包名 `kimi-warmside`。
 
 ![月之暖面控制台：顶部显示 5 小时额度与熔断线，中部为会话保温卡片、缓存命中率曲线和持续续期开关，下方为最近心跳事件](docs/assets/console-preview.png)
 
@@ -41,7 +41,7 @@
 
 ## 快速开始
 
-1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.4-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.4/kimi-warmside-0.2.0-rc.4-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
+1. **下载并完整解压。** 便携包名为 `kimi-warmside-0.2.0-rc.5-win-x64.zip`，请在 [GitHub Releases](https://github.com/juexinMeow/kimi-warmside/releases) 对应版本下查找[该附件](https://github.com/juexinMeow/kimi-warmside/releases/download/v0.2.0-rc.5/kimi-warmside-0.2.0-rc.5-win-x64.zip)。若页面尚未列出该文件，说明该渠道暂未提供此包；自动生成的 Source code 压缩包不含便携运行环境。请把 ZIP 完整解压到个人可写的目录，切勿直接在压缩包内运行。
 2. **点起炉火。** 双击根目录的 `托盘启动保温代理.vbs`。包内已附 Node.js，运行代理无需安装依赖或管理员权限，正常启动也不会弹出命令行窗口。左键单击任务栏红色火焰托盘图标打开控制台，默认地址为 <http://127.0.0.1:18999/>；右键可选「重启代理」「桌面补丁」「登录 Windows 时启动」与「退出」。关闭浏览器页面不会停止后台代理。
 3. **接入 Kimi Code。** 在控制台点击「接入 Kimi Code」一键写入配置，或按[在 Kimi Code 里接入](#在-kimi-code-里接入)手动添加自定义供应商。
 4. **确认回温正常。** 发起一次对话后回到控制台，会话卡片会显示模型、前缀规模、保温状态与下次心跳倒计时。
@@ -297,7 +297,7 @@ scripts\install-kimi-desktop-patches.cmd --status
 - **输出速度口径**：分母只累计 `reasoning`、`assistant_message` 与 `tool_call` 参数流从首个 delta 到 item 结束的合并生成区间（重叠只算一次），排除 TTFT、工具执行与等待、超过 3 秒的单次 item 静默；分子只统计生成类 item 的 delta 文本，排除 `tool_call` 的 `field: 'output'`（工具 stdout/stderr）和 `tool_result` 文本。流式阶段优先用 `debug.timing.stream_ms`，分母不足 600ms 不显示估算值且首个 delta 不进分子；有可靠生成时长且拿到 `step.usage.output` 后结算，整轮按 `turn.usage.output ÷ 各步生成时长之和` 汇总并去掉 `~`。
 - **单次收到全部输出时**，若服务端未提供生成时长，速度显示为 `— tok/s`。后续收到有效计时后再更新速度。
 - **TTFT 与上下文**：TTFT 优先取 `debug.timing.first_token_ms`，缺失时按步骤起点到首个文本帧计算；下一步流式中尚未收到 `usage` 前保留上一次实测 TTFT/TPS。上下文优先取 `context` 帧，缺失回退到最近一次输入 token 之和。
-- **缓存命中率**：优先用桌面端帧里的 `usage` 计算；补丁启动时及之后每 10 秒读取 `http://127.0.0.1:18999/api/cache-rate` 的 `mainCacheHitRate` 作备用（固定端口，不可达时静默跳过）。显示偏好保存在 `localStorage['kimi-keepwarm.metrics']`。
+- **缓存命中率**：优先读取当前主会话的用量帧。打开已有会话时，读取最近完成轮的用量，流式对话中随步骤更新。命中率为缓存读取量除以新输入、缓存读取和缓存写入之和。桌面端每 10 秒读取本机 `http://127.0.0.1:18999/api/cache-rate`，缺少会话用量时将可用的汇总值标为「全局命中」。两项均缺失时显示「—」。显示偏好保存在 `localStorage['kimi-keepwarm.metrics']`。
 - **小鲸鱼额度来源**：检查本机 `/api/v1/healthz` 后按来源设置和可用凭据查询 `/api/v1/oauth/usage`、Kimi 官方 `/coding/v1/usages` 或保温代理 `/api/quota`。Kimi 角色皮肤由维护者使用 AI 生成，素材来源见 [ASSETS.md](ASSETS.md)。
 - **单独维护指标栏**：在管理员终端运行 `node src/desktop-metrics.js install|uninstall|status`（直接运行不会自动申请 UAC；也可双击 `scripts/install-desktop-metrics.cmd` / `scripts/uninstall-desktop-metrics.cmd` 走支持 UAC 的联合安装器）。默认目录为 `C:\Program Files\Kimi Code\resources\desktop-dist`，可用 `--dir <路径>` 指定；非标准安装路径可用 `KIMI_CODE_RESOURCES` 和 `WHALE_QUOTA_DIR` 指定，`--dir` 优先。修改后重启 Kimi Code 生效；卸载只移除本补丁标记块和注入脚本，首次安装的原 `index.html` 备份确认还原一致后删除。
 
@@ -305,7 +305,9 @@ scripts\install-kimi-desktop-patches.cmd --status
 
 ### 远控网页指标栏
 
-在手机或电脑的浏览器脚本管理器中，新建脚本并用 [`desktop-metrics/remote-metrics.user.js`](desktop-metrics/remote-metrics.user.js) 全文替换模板保存，允许其在 `code-rc.kimi.com` 或 `code-rc.kimi.ai` 运行，刷新已登录的 `/devices/<设备 ID>/` 会话页即可在输入框下方看到上下文指标。它只读取页面主会话用量与上下文按钮标签，不读取聊天正文或认证信息，也不请求本机服务。手机和电脑需分别安装。完整说明见[远控网页指标栏](docs/remote-metrics.md)。
+在手机或电脑的浏览器脚本管理器中，新建脚本并用 [`desktop-metrics/remote-metrics.user.js`](desktop-metrics/remote-metrics.user.js) 全文替换模板保存，允许其在 `code-rc.kimi.com` 或 `code-rc.kimi.ai` 运行，刷新已登录的 `/devices/<设备 ID>/` 会话页即可在输入框下方看到上下文指标。独立脚本只读取页面主会话用量与上下文按钮标签。若页面已载入桌面指标补丁，优先使用补丁提供的指标行。完整说明见[远控网页指标栏](docs/remote-metrics.md)。
+
+要在远控网页查看套餐额度，请另行安装支持「当前远控设备」的小鲸鱼网页适配版。本次适配版为 1.2.36，单独分发。选用「当前远控设备」时，挂件通过已登录的远控连接读取该设备的套餐额度，无需填写 API Key。
 
 ## 控制台与本地接口
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         月之暖面 · Kimi Code 远控指标栏
 // @namespace    kimi-warmside/remote-metrics
-// @version      1.0.0
+// @version      1.0.1
 // @description  在远控输入框下显示当前上下文用量，点击查看详情。不访问本机代理。
 // @match        https://code-rc.kimi.com/devices/*
 // @match        https://code-rc.kimi.ai/devices/*
@@ -53,7 +53,8 @@
     if (typeof module !== 'undefined') module.exports = { supported, counters, ring };
     return;
   }
-  if (!supported(location) || window.top !== window || document.getElementById('kw-remote-metrics')) return;
+  if (!supported(location) || window.top !== window || document.getElementById('kw-remote-metrics')
+    || window.KimiKeepWarmMetricsUI) return;
 
   const row = document.createElement('details');
   row.id = 'kw-remote-metrics';
@@ -65,9 +66,13 @@
   row.append(summary, info);
 
   function refresh() {
+    if (window.KimiKeepWarmMetricsUI || document.querySelector('.kw-metrics-row')) {
+      row.remove();
+      return;
+    }
     const app = supported(location) && document.getElementById('app');
     const card = app && Array.from(app.querySelectorAll('.composer-card')).find(element =>
-      element.getClientRects().length && !element.closest('.empty-composer,.chat-empty,.side-chat,[aria-hidden="true"]'));
+      element.getClientRects().length && !element.closest('.empty-composer,.chat-empty,.sc,.side-chat,[aria-hidden="true"]'));
     if (!card) {
       row.open = false;
       row.remove();
@@ -80,7 +85,7 @@
     data ??= ring(card.querySelector('button.ctx-trigger')?.getAttribute('aria-label'));
     const title = data ? '上下文 ' + data.used + ' / ' + data.max + ' · ' + data.percent : '上下文 —';
     const detail = (data ? '剩余 ' + data.remaining + ' tokens' : '页面未提供可用的上下文数值')
-      + '\n当前页面用量未提供首字耗时、输出速度和缓存命中率。';
+      + '\n首字耗时 — · 输出速度 — · 缓存命中 —';
     if (summary.textContent !== title) summary.textContent = title;
     if (info.textContent !== detail) info.textContent = detail;
     if (card.nextElementSibling !== row) card.after(row);

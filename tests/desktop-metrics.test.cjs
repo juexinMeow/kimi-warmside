@@ -714,6 +714,7 @@ function setupUi(options = {}) {
   const fetchImpl = options.fetch || (() => Promise.reject(new Error('offline')));
   const sandbox = {
     __KIMI_KW_UI_NO_AUTOINIT: true,
+    location: options.location,
     window: null,
     self: null,
     document: doc,
@@ -905,7 +906,7 @@ test('row hides on empty markers and on subscribed session before its first data
   ws.emit('message', JSON.stringify({ type: 'context', session_id: 's-new', contextTokens: 22200, contextLimit: 200000 }));
   assert.notEqual(ctrl.row.style.display, 'none');
   assert.match(ctrl.row.textContent, /上下文 22\.2K/);
-  assert.match(ctrl.row.textContent, /缓存命中 —/);
+  assert.match(ctrl.row.textContent, /全局命中 88\.50%/);
 
   const chatEmpty = doc.createElement('div');
   chatEmpty.className = 'chat-empty';
@@ -915,6 +916,82 @@ test('row hides on empty markers and on subscribed session before its first data
   chatEmpty.parentNode.removeChild(chatEmpty);
   ctrl.render();
   assert.notEqual(ctrl.row.style.display, 'none');
+});
+
+test('the current main session takes precedence over the global rate, including an explicit zero', async t => {
+  let rate = 87;
+  const { ctrl, sandbox, intervals, doc } = setupUi({
+    fetch: async () => ({ json: async () => ({ mainCacheHitRate: rate }) }),
+  });
+  t.after(() => ctrl.destroy());
+  await flushMicrotasks();
+  const ws = new sandbox.WebSocket('ws://local/api/v1/ws');
+  const send = frame => ws.emit('message', JSON.stringify(frame));
+  send({ type: 'context', session_id: 'first', context_tokens: 20 });
+  assert.match(ctrl.row.title, /全局命中 87\.00%/);
+  ctrl.row.listeners.mouseenter.forEach(fn => fn());
+  const detail = doc.body.children.find(el => el.className.includes('kw-metrics-detail'));
+  assert.equal(detail.children[6].textContent, '全局命中87.00%（保温代理）');
+  send({ type: 'turns', session_id: 'first', agent_id: 'main', turns: [{
+    status: 'ended', kind: 'agent', usage: { input_other: 20, input_cache_read: 0, input_cache_creation: 80 },
+  }] });
+  assert.match(ctrl.row.title, /缓存命中 0\.00%/);
+  assert.doesNotMatch(ctrl.row.textContent, /全局命中/);
+  ws.send(JSON.stringify({ type: 'subscribe', session_id: 'second' }));
+  send({ type: 'context', session_id: 'second', context_tokens: 32 });
+  assert.match(ctrl.row.textContent, /全局命中 87\.00%/);
+  rate = null;
+  intervals[0]();
+  await flushMicrotasks();
+  assert.match(ctrl.row.textContent, /缓存命中 —/);
+  ws.send(JSON.stringify({ type: 'subscribe', session_id: 'first' }));
+  assert.match(ctrl.row.textContent, /缓存命中 0\.00%/);
+});
+
+test('missing and unreliable counters cannot turn into a measured cache miss', () => {
+  const usage = { input_other: 12, input_cache_read: 3, input_cache_creation: 5 };
+  for (const patch of [
+    { input_cache_read: undefined }, { input_other: undefined }, { input_cache_creation: undefined },
+    { input_cache_read: -1 }, { source: 'estimated' }, { source: 'partial' }, { cacheReported: false },
+  ]) {
+    const tr = Core.createTracker();
+    const snap = tr.handleFrame({ type: 'turn.ended', turn: { usage: { ...usage, ...patch } } });
+    assert.equal(snap.cacheText, '—');
+    assert.equal(snap.cacheHitSource, null);
+  }
+});
+
+test('remote renderer follows the selected main session and never polls the phone loopback', t => {
+  let requests = 0;
+  const { ctrl, sandbox, doc, card } = setupUi({
+    location: { origin: 'https://code-rc.kimi.com', pathname: '/devices/abc/' },
+    fetch: async () => { requests++; },
+  });
+  t.after(() => ctrl.destroy());
+  const app = doc.createElement('div');
+  app.id = 'app';
+  const sessions = { activeSessionId: 'a' };
+  const state = { 'kimi.sessions': sessions };
+  app.__vue_app__ = { config: { globalProperties: { $pinia: { state: { value: state } } } } };
+  doc.body.appendChild(app);
+  const ws = new sandbox.WebSocket('wss://code-rc.kimi.com/devices/abc/api/v1/ws');
+  const send = frame => ws.emit('message', JSON.stringify(frame));
+  send({ type: 'turns', session_id: 'a', agent_id: 'main', turns: [{
+    status: 'ended', kind: 'agent', usage: { input_other: 10, input_cache_read: 70, input_cache_creation: 20 },
+  }] });
+  send({ type: 'context', session_id: 'a', agent_id: 'main', context_tokens: 42 });
+  ws.send(JSON.stringify({ type: 'subscribe', session_id: 'b' }));
+  send({ type: 'context', session_id: 'b', agent_id: 'main', context_tokens: 78 });
+  send({ type: 'context', session_id: 'a', agent_id: 'sub', context_tokens: 999 });
+  assert.equal(requests, 0);
+  assert.equal(card.nextSibling, ctrl.row);
+  assert.match(ctrl.row.textContent, /上下文 42 · 缓存命中 70\.00%/);
+  sessions.activeSessionId = 'b';
+  ctrl.mount();
+  assert.match(ctrl.row.textContent, /上下文 78 · 缓存命中 —/);
+  sessions.activeSessionId = undefined;
+  ctrl.mount();
+  assert.doesNotMatch(ctrl.row.textContent, /78|70\.00%/);
 });
 
 test('session switching isolates trackers, updates passive sessions without stealing focus', t => {

@@ -1,7 +1,7 @@
 // Kimi KeepWarm desktop metrics row.
 // Data sources: read-only local WebSocket JSON frames (/api/v1/ws) observed in this
 // renderer, plus an optional local HTTP poll of http://127.0.0.1:18999/api/cache-rate
-// for a fallback main-session cache hit rate.
+// for a fallback rate aggregated across local main sessions.
 // Privacy boundary: frames and settings stay in renderer memory and localStorage on
 // this machine only. Nothing is written to disk or sent to any remote endpoint.
 (function (root) {
@@ -56,9 +56,11 @@
       'padding:4px 8px 2px;margin:0;font-size:var(--text-xs,12px);line-height:1.4;font-family:var(--font-ui,system-ui,sans-serif);',
       'color:var(--color-text-muted,#8a8f98);user-select:none;box-sizing:border-box;position:relative;z-index:1;}',
       '.kw-metrics-content{display:flex;flex-wrap:wrap;align-items:center;min-width:0;gap:2px 6px;font-variant-numeric:tabular-nums;}',
-      '.kw-metrics-item{cursor:default;white-space:nowrap;}',
+      '.kw-metrics-item{cursor:default;max-width:100%;overflow-wrap:anywhere;}',
       '.kw-metrics-sep{opacity:.5;}',
-      '@container (max-width:460px){.kw-metrics-sep{display:none;}.kw-metrics-content{column-gap:12px;}}',
+      '@container (max-width:520px){.kw-metrics-sep{display:none;}.kw-metrics-content{column-gap:12px;}}',
+      '@container (max-width:380px){.kw-metrics-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;gap:2px 6px;}}',
+      '@container (max-width:255px){.kw-metrics-content{grid-template-columns:minmax(0,1fr);}}',
       '.kw-metrics-warn{color:var(--color-warning,#fb923c);}',
       '.kw-metrics-danger{color:var(--color-danger,#fb7185);}',
       '.kw-metrics-gear{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;',
@@ -102,7 +104,7 @@
       ['输出 Token', fmtNum(d.outputTokens)],
       ['缓存命中读', fmtNum(d.cacheRead)],
       ['缓存写入', fmtNum(d.cacheCreation)],
-      ['缓存命中率', snap.cacheText + (sourceText ? '（' + sourceText + '）' : '')],
+      [snap.cacheHitSource === 'keepwarm' ? '全局命中' : '缓存命中率', snap.cacheText + (sourceText ? '（' + sourceText + '）' : '')],
       ['上下文', snap.contextText + (snap.contextPercent !== null ? '（' + snap.contextPercent + '%）' : '')],
       ['窗口上限', fmtNum(snap.maxContextTokens)],
       ['模型', snap.model || '—'],
@@ -148,12 +150,16 @@
     return '';
   }
 
+  function cacheLabel(snap) {
+    return (snap.cacheHitSource === 'keepwarm' ? '全局命中 ' : '缓存命中 ') + snap.cacheText;
+  }
+
   function buildSegments(snap, cfg) {
     var items = [];
     if (cfg.showTtft) items.push({ key: 'ttft', label: (snap.historicalTiming && snap.ttftMs !== null ? '上次首字耗时 ' : '首字耗时 ') + snap.ttftText, level: ttftLevel(snap.ttftMs) });
     if (cfg.showSpeed) items.push({ key: 'speed', label: (snap.historicalTiming && snap.speed !== null ? '上次 ' : '') + (snap.speed !== null && snap.speedEstimated ? '~' : '') + snap.speedText, level: speedLevel(snap.speed) });
     if (cfg.showContext) items.push({ key: 'context', label: '上下文 ' + snap.contextText, level: contextLevel(snap.contextTokens, snap.maxContextTokens, snap.contextPercent) });
-    if (cfg.showCache) items.push({ key: 'cache', label: '缓存命中 ' + snap.cacheText, level: cacheLevel(snap.cacheHitRate) });
+    if (cfg.showCache) items.push({ key: 'cache', label: cacheLabel(snap), level: cacheLevel(snap.cacheHitRate) });
     return items;
   }
 
@@ -169,12 +175,16 @@
       ? Core.createSessionStore({ now: function () { return Date.now(); } })
       : null;
     var activeSessionId = null;
+    var subscribedSessionId = null;
+    var globalCacheRate = null;
+    var remote = win.location && /^https:\/\/code-rc\.kimi\.(?:com|ai)$/.test(win.location.origin);
     var wasHidden = false;
 
     ensureStyles(doc);
 
     var row = doc.createElement('div');
     row.className = 'kw-metrics-row';
+    if (remote) row.id = 'kw-remote-metrics';
 
     var contentSpan = doc.createElement('span');
     contentSpan.className = 'kw-metrics-content';
@@ -291,10 +301,22 @@
       if (!hoverPop) openHover(row);
     }
 
+    function selectedSession() {
+      try {
+        var app = doc.getElementById('app');
+        var sessions = app?.__vue_app__?.config?.globalProperties?.$pinia?.state?.value?.['kimi.sessions'];
+        if (sessions) return typeof sessions.activeSessionId === 'string' && sessions.activeSessionId || null;
+      } catch (e) {}
+      return subscribedSessionId;
+    }
+
     function currentTracker() {
       if (activeSessionId !== null && sessionStore) {
         var entry = sessionStore.get(activeSessionId);
-        if (entry) return entry.tracker;
+        if (entry) {
+          entry.tracker.setExternalCacheRate(globalCacheRate);
+          return entry.tracker;
+        }
       }
       return tracker;
     }
@@ -415,10 +437,15 @@
 
     function render() {
       if (!contentSpan) return;
+      var selected = selectedSession();
+      if (selected !== activeSessionId) {
+        closeHover();
+        activeSessionId = selected;
+      }
       if (applyVisibility()) return;
       if (!cfg.enabled) return;
       var snap = currentTracker().snapshot();
-      row.title = (snap.historicalTiming ? '上次请求 · ' : '') + '首字 ' + snap.ttftText + ' · ' + snap.speedText + ' · 上下文 ' + snap.contextText + ' · 缓存命中 ' + snap.cacheText;
+      row.title = (snap.historicalTiming ? '上次请求 · ' : '') + '首字 ' + snap.ttftText + ' · ' + snap.speedText + ' · 上下文 ' + snap.contextText + ' · ' + cacheLabel(snap);
       while (contentSpan.firstChild) contentSpan.removeChild(contentSpan.firstChild);
       var items = buildSegments(snap, cfg);
       for (var i = 0; i < items.length; i += 1) {
@@ -471,10 +498,23 @@
     var attachTimer = null;
     function mount() {
       if (typeof doc.querySelectorAll !== 'function') return row;
+      if (selectedSession() !== activeSessionId) render();
       var cards = doc.querySelectorAll('.composer-card');
-      if (!cards || !cards.length) return row;
+      var card = null;
+      for (var i = 0; i < cards.length; i += 1) {
+        var el = cards[i];
+        if (el.closest && el.closest('.sc,.side-chat,.empty-composer,.chat-empty,[aria-hidden="true"]')) continue;
+        if (el.getClientRects && !el.getClientRects().length) continue;
+        card = el;
+        break;
+      }
+      if (!card) {
+        if (row.parentNode) row.parentNode.removeChild(row);
+        closeHover();
+        closeSettings();
+        return row;
+      }
       syncGearIcon();
-      var card = cards[cards.length - 1];
       var parent = card.parentElement || card.parentNode;
       if (!parent) return row;
       if (row.parentNode !== parent || row.previousSibling !== card) {
@@ -494,18 +534,21 @@
 
     function onFrame(frame) {
       if (!frame || typeof frame !== 'object') return;
+      if (frame.agent_id && frame.agent_id !== 'main') return;
       if (frame.type === 'kw.session') {
         if (frame.action === 'subscribe' && typeof frame.session_id === 'string') {
-          activeSessionId = frame.session_id;
-          if (sessionStore) sessionStore.get(activeSessionId);
+          subscribedSessionId = frame.session_id;
+          render();
+        } else if (frame.action === 'unsubscribe' && frame.session_id === subscribedSessionId) {
+          subscribedSessionId = null;
           render();
         }
         return;
       }
       if (typeof frame.session_id === 'string' && frame.session_id && sessionStore) {
         sessionStore.handleFrame(frame);
-        if (activeSessionId === null || frame.session_id === activeSessionId) {
-          if (activeSessionId === null) activeSessionId = frame.session_id;
+        if (subscribedSessionId === null) subscribedSessionId = frame.session_id;
+        if (frame.session_id === selectedSession() || selectedSession() !== activeSessionId) {
           render();
         }
         return;
@@ -592,37 +635,45 @@
 
     var fetchFn = opts.fetch || win.fetch;
     var AbortCtor = win.AbortController || (typeof AbortController !== 'undefined' ? AbortController : null);
+    var pending = null;
     function pollKeepWarm() {
-      if (typeof fetchFn !== 'function') return;
+      if (pending || typeof fetchFn !== 'function') return;
       var ctrl = AbortCtor ? new AbortCtor() : null;
       var setT = win.setTimeout || setTimeout;
       var clearT = win.clearTimeout || clearTimeout;
-      var timer = setT(function () { if (ctrl) ctrl.abort(); }, 2000);
+      var request = pending = {};
+      function finish(rate) {
+        if (pending !== request) return;
+        pending = null;
+        clearT(timer);
+        globalCacheRate = typeof rate === 'number' && rate >= 0 && rate <= 100 ? rate : null;
+        render();
+      }
+      var timer = setT(function () {
+        if (ctrl) ctrl.abort();
+        finish(null);
+      }, 2000);
       var p;
       try {
-        p = fetchFn(KEEPWARM_URL, ctrl ? { signal: ctrl.signal } : {});
+        p = fetchFn(KEEPWARM_URL, { signal: ctrl ? ctrl.signal : undefined, credentials: 'omit', redirect: 'error', cache: 'no-store' });
       } catch (e) {
-        clearT(timer);
+        finish(null);
         return;
       }
       Promise.resolve(p).then(function (res) {
-        if (!res || typeof res.json !== 'function') return null;
+        if (!res || res.ok === false || typeof res.json !== 'function') return null;
         return res.json();
       }).then(function (data) {
-        clearT(timer);
-        if (data && typeof data.mainCacheHitRate === 'number' && activeSessionId !== null && sessionStore && sessionStore.hasData(activeSessionId)) {
-          var entry = sessionStore.get(activeSessionId);
-          if (entry) {
-            entry.tracker.setExternalCacheRate(data.mainCacheHitRate);
-            render();
-          }
-        }
+        finish(data && data.mainCacheHitRate);
       }).catch(function () {
-        clearT(timer);
+        finish(null);
       });
     }
-    pollKeepWarm();
-    var intervalId = (win.setInterval || setInterval)(pollKeepWarm, 10000);
+    var intervalId = null;
+    if (!win.location || /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(win.location.origin)) {
+      pollKeepWarm();
+      intervalId = (win.setInterval || setInterval)(pollKeepWarm, 10000);
+    }
 
     return {
       row: row,
@@ -634,7 +685,8 @@
         if (typeof unsubscribeMetrics === 'function') { try { unsubscribeMetrics(); } catch (e) {} }
         if (win.removeEventListener) win.removeEventListener('resize', reposition);
         if (obs && typeof obs.disconnect === 'function') obs.disconnect();
-        if (win.clearInterval) win.clearInterval(intervalId);
+        pending = null;
+        if (intervalId !== null && win.clearInterval) win.clearInterval(intervalId);
         stopLiveTicker();
         if (hoverTimer !== null && win.clearTimeout) win.clearTimeout(hoverTimer);
         hoverTimer = null;

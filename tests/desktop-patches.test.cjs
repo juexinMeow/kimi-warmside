@@ -69,6 +69,19 @@ for (const first of ['metrics', 'whale']) for (const removed of ['metrics', 'wha
   });
 }
 
+test('a same-version change in metrics files is detected and repaired', t => {
+  const f = fixture(t);
+  f.run('install', 'metrics');
+  const original = f.snapshot();
+  fs.appendFileSync(f.file(metrics.UI_FILE), '\n// older build\n');
+  const result = f.run('status', 'metrics').components.metrics;
+  assert.equal(result.version, result.expected);
+  assert.equal(result.state, 'mismatch');
+  assert.deepEqual(f.run('install', 'metrics').changes, [metrics.UI_FILE]);
+  assert.deepEqual(f.snapshot(), original);
+  assert.equal(f.run('status', 'metrics').components.metrics.state, 'current');
+});
+
 test('joint install and uninstall are reversible, dry run and status write nothing', t => {
   const f = fixture(t);
   const before = f.snapshot();

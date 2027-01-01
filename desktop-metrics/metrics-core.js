@@ -96,10 +96,16 @@
 
   function normalizeUsage(usage) {
     if (!usage || typeof usage !== 'object') return null;
-    var inputOther = num(pick(usage, ['input_other', 'inputOther', 'input_tokens', 'inputTokens'])) || 0;
+    var inputOther = num(pick(usage, ['input_other', 'inputOther']));
     var output = num(pick(usage, ['output', 'output_tokens', 'outputTokens']));
-    var cacheRead = num(pick(usage, ['input_cache_read', 'inputCacheRead', 'cache_read_input_tokens', 'cached_tokens'])) || 0;
-    var cacheCreation = num(pick(usage, ['input_cache_creation', 'inputCacheCreation', 'cache_creation_input_tokens'])) || 0;
+    var cacheRead = num(pick(usage, ['input_cache_read', 'inputCacheRead', 'cache_read_input_tokens', 'cached_tokens']));
+    var cacheCreation = num(pick(usage, ['input_cache_creation', 'inputCacheCreation', 'cache_creation_input_tokens']));
+    if (inputOther === null && cacheCreation !== null) inputOther = num(pick(usage, ['input_tokens', 'inputTokens']));
+    if (usage.source === 'estimated' || usage.source === 'partial' || usage.cacheReported === false ||
+        usage.cache_reported === false) cacheRead = null;
+    if (inputOther < 0) inputOther = null;
+    if (cacheRead < 0) cacheRead = null;
+    if (cacheCreation < 0) cacheCreation = null;
     return { inputOther: inputOther, output: output, cacheRead: cacheRead, cacheCreation: cacheCreation };
   }
 
@@ -256,13 +262,12 @@
       if (!u) return;
       state.usage = u;
       if (u.output !== null) state.outputTokens = u.output;
+      if (u.inputOther === null || u.cacheRead === null || u.cacheCreation === null) return;
       var denom = u.inputOther + u.cacheRead + u.cacheCreation;
-      if (denom > 0) {
+      if (denom > 0 && isFinite(denom)) {
         state.cacheHitRate = Number(((u.cacheRead / denom) * 100).toFixed(2));
         state.cacheSource = 'usage';
-      }
-      if (state.contextTokens === null && denom > 0) {
-        state.contextTokens = denom;
+        if (state.contextTokens === null) state.contextTokens = denom;
       }
     }
 
@@ -455,8 +460,16 @@
         if (type === 'turns') {
           if (!receivedLiveFrame && Array.isArray(frame.turns) && frame.before_ordinal == null) {
             var latest = frame.turns[frame.turns.length - 1];
-            history = latest && (latest.status === 'ended' || latest.status === 'completed' ||
-              toMs(latest.ended_at, null) !== null) ? lastRequest(latest) : null;
+            var ended = latest && latest.kind !== 'system' && (latest.status === 'ended' ||
+              latest.status === 'completed' || toMs(latest.ended_at, null) !== null);
+            history = ended ? lastRequest(latest) : null;
+            state.cacheHitRate = null;
+            state.usage = null;
+            if (ended) {
+              var steps = latest.steps;
+              var step = Array.isArray(steps) && steps[steps.length - 1];
+              applyUsage(latest.usage || (step && step.usage));
+            }
           }
           return snapshot();
         }
@@ -617,7 +630,8 @@
           turnId: state.turnId,
           streaming: streaming,
         },
-        text: 'TTFT ' + ttftText + ' · ' + speedText + ' · 上下文 ' + contextText + ' · 缓存命中 ' + cacheText,
+        text: 'TTFT ' + ttftText + ' · ' + speedText + ' · 上下文 ' + contextText + ' · ' +
+          (cacheSource === 'keepwarm' ? '全局命中 ' : '缓存命中 ') + cacheText,
       };
     }
 
